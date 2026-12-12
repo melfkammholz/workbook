@@ -3,9 +3,8 @@
 // prompt printed before the read, the end of input (Ctrl+D), an empty line. The check-file solutions are run by
 // test/e2e-solutions.mjs.
 // Usage: node test/e2e-ch10-16.mjs <dist-dir> [screenshot-dir, default .runtime/screenshots]
-import { createRequire } from 'node:module';
 import { serve } from './serve.mjs';
-const { chromium } = await import('playwright').catch(() => createRequire('/home/melf/Desktop/wb/workbook/package.json')('playwright'));
+import { chromium } from 'playwright';
 
 const [dist, shots = new URL('../.runtime/screenshots', import.meta.url).pathname] = process.argv.slice(2);
 const srv = await serve(dist);

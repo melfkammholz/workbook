@@ -2,9 +2,8 @@
 // of the SLD lesson, and the SLD tree exercise: sldcheck in a Worker, the tree drawn as it is written, syntax errors,
 // the check with every problem marked in the editor and the picture, and the ways between text and picture.
 // Usage: node test/e2e-ch17.mjs <dist-dir> [screenshot-dir, default .runtime/screenshots]
-import { createRequire } from 'node:module';
 import { serve } from './serve.mjs';
-const { chromium } = await import('playwright').catch(() => createRequire('/home/melf/Desktop/wb/workbook/package.json')('playwright'));
+import { chromium } from 'playwright';
 
 const [dist, shots = new URL('../.runtime/screenshots', import.meta.url).pathname] = process.argv.slice(2);
 const srv = await serve(dist);

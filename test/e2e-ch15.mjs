@@ -2,9 +2,8 @@
 // a Worker for tests and REPL, the shared file groups (chords, peano), syntax errors, endless loops in tests and in
 // the REPL, highlighting in the texts and the editor.
 // Usage: node test/e2e-ch15.mjs <dist-dir> [screenshot-dir, default .runtime/screenshots]
-import { createRequire } from 'node:module';
 import { serve } from './serve.mjs';
-const { chromium } = await import('playwright').catch(() => createRequire('/home/melf/Desktop/wb/workbook/package.json')('playwright'));
+import { chromium } from 'playwright';
 
 const [dist, shots = new URL('../.runtime/screenshots', import.meta.url).pathname] = process.argv.slice(2);
 const srv = await serve(dist);

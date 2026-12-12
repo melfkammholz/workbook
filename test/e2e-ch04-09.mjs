@@ -2,9 +2,8 @@
 // they brought (flow, bracketing, open-question) work, and a shared group spans chapters 04 and 08. The check-file
 // solutions are run by test/e2e-solutions.mjs.
 // Usage: node test/e2e-ch04-09.mjs <dist-dir> [screenshot-dir, default .runtime/screenshots]
-import { createRequire } from 'node:module';
 import { serve } from './serve.mjs';
-const { chromium } = await import('playwright').catch(() => createRequire('/home/melf/Desktop/wb/workbook/package.json')('playwright'));
+import { chromium } from 'playwright';
 
 const [dist, shots = new URL('../.runtime/screenshots', import.meta.url).pathname] = process.argv.slice(2);
 const srv = await serve(dist);

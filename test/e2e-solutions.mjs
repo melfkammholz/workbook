@@ -4,9 +4,8 @@
 // block-matrices taught), so a later exercise's solution passes by itself.
 // Usage: node test/e2e-solutions.mjs <dist-dir> <screenshot-dir> <chapter-id>...
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { serve } from './serve.mjs';
-const { chromium } = await import('playwright').catch(() => createRequire('/home/melf/Desktop/wb/workbook/package.json')('playwright'));
+import { chromium } from 'playwright';
 
 const [dist, shots, ...chapters] = process.argv.slice(2);
 const srv = await serve(dist);

@@ -1,9 +1,8 @@
 // End-to-end check of a built chapter 01 in headless Chromium: pages render, tests run against the starter and the
 // solution, the REPL evaluates, work survives a reload, nothing is fetched from another origin.
 // Usage: node test/e2e-ch01.mjs <dist-dir> [screenshot-dir, default .runtime/screenshots]
-import { createRequire } from 'node:module';
 import { serve } from './serve.mjs';
-const { chromium } = await import('playwright').catch(() => createRequire('/home/melf/Desktop/wb/workbook/package.json')('playwright'));
+import { chromium } from 'playwright';
 
 const [dist, shots = new URL('../.runtime/screenshots', import.meta.url).pathname] = process.argv.slice(2);
 const srv = await serve(dist);
