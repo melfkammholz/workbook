@@ -1,12 +1,12 @@
 // End-to-end check of chapters 04, 05, 07, 08 and 09 in headless Chromium: the chapters list their items, the widgets
 // they brought (flow, bracketing, open-question) work, and a shared group spans chapters 04 and 08. The check-file
 // solutions are run by test/e2e-solutions.mjs.
-// Usage: node test/e2e-ch04-09.mjs <dist-dir> <screenshot-dir>
+// Usage: node test/e2e-ch04-09.mjs <dist-dir> [screenshot-dir, default .runtime/screenshots]
 import { createRequire } from 'node:module';
 import { serve } from './serve.mjs';
 const { chromium } = await import('playwright').catch(() => createRequire('/home/melf/Desktop/wb/workbook/package.json')('playwright'));
 
-const [dist, shots] = process.argv.slice(2);
+const [dist, shots = new URL('../.runtime/screenshots', import.meta.url).pathname] = process.argv.slice(2);
 const srv = await serve(dist);
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 1400, height: 950 } });

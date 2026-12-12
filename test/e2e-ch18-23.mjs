@@ -2,12 +2,12 @@
 // items, every item page shows its text without errors, a cross-reference into chapter 15 leads there, and the Prolog
 // REPL of an exercise without a file handles negation, the cut, is/2, call/N and findall/3. The check-file solutions
 // are run by test/e2e-solutions.mjs.
-// Usage: node test/e2e-ch18-23.mjs <dist-dir> <screenshot-dir>   (needs chapters 15 and 18 to 23 built)
+// Usage: node test/e2e-ch18-23.mjs <dist-dir> [screenshot-dir, default .runtime/screenshots]   (needs chapters 15 and 18 to 23 built)
 import { createRequire } from 'node:module';
 import { serve } from './serve.mjs';
 const { chromium } = await import('playwright').catch(() => createRequire('/home/melf/Desktop/wb/workbook/package.json')('playwright'));
 
-const [dist, shots] = process.argv.slice(2);
+const [dist, shots = new URL('../.runtime/screenshots', import.meta.url).pathname] = process.argv.slice(2);
 const srv = await serve(dist);
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 1400, height: 950 } });

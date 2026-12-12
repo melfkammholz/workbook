@@ -1,13 +1,13 @@
 // Offline use of a built chapter 01 in headless Chromium: the service worker caches the app and, once Haskell has
 // started, the runtime; then the workbook works without a network, tests and REPL included. Progress is saved to a
 // file and loaded back. A new build shows the update notice.
-// Usage: node test/e2e-offline.mjs <dist-dir> <screenshot-dir>
+// Usage: node test/e2e-offline.mjs <dist-dir> [screenshot-dir, default .runtime/screenshots]
 import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { serve } from './serve.mjs';
 const { chromium } = await import('playwright').catch(() => createRequire('/home/melf/Desktop/wb/workbook/package.json')('playwright'));
 
-const [dist, shots] = process.argv.slice(2);
+const [dist, shots = new URL('../.runtime/screenshots', import.meta.url).pathname] = process.argv.slice(2);
 const srv = await serve(dist);
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 1400, height: 950 }, acceptDownloads: true });

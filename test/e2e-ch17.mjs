@@ -1,12 +1,12 @@
 // End-to-end check of chapter 17 (built with 15 and 16), in headless Chromium: the chapter's items, the cetz pictures
 // of the SLD lesson, and the SLD tree exercise: sldcheck in a Worker, the tree drawn as it is written, syntax errors,
 // the check with every problem marked in the editor and the picture, and the ways between text and picture.
-// Usage: node test/e2e-ch17.mjs <dist-dir> <screenshot-dir>
+// Usage: node test/e2e-ch17.mjs <dist-dir> [screenshot-dir, default .runtime/screenshots]
 import { createRequire } from 'node:module';
 import { serve } from './serve.mjs';
 const { chromium } = await import('playwright').catch(() => createRequire('/home/melf/Desktop/wb/workbook/package.json')('playwright'));
 
-const [dist, shots] = process.argv.slice(2);
+const [dist, shots = new URL('../.runtime/screenshots', import.meta.url).pathname] = process.argv.slice(2);
 const srv = await serve(dist);
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 1400, height: 950 }, acceptDownloads: true });

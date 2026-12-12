@@ -2,7 +2,3 @@ node_modules/
 .runtime/
 dist/
 __pycache__/
-# kept local, not in the repo
-/mockups/
-/spikes/
-/undefined/

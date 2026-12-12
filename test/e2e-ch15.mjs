@@ -1,12 +1,12 @@
 // End-to-end check of chapter 15, the first Prolog chapter (built with 01–03), in headless Chromium: SWI-Prolog in
 // a Worker for tests and REPL, the shared file groups (chords, peano), syntax errors, endless loops in tests and in
 // the REPL, highlighting in the texts and the editor.
-// Usage: node test/e2e-ch15.mjs <dist-dir> <screenshot-dir>
+// Usage: node test/e2e-ch15.mjs <dist-dir> [screenshot-dir, default .runtime/screenshots]
 import { createRequire } from 'node:module';
 import { serve } from './serve.mjs';
 const { chromium } = await import('playwright').catch(() => createRequire('/home/melf/Desktop/wb/workbook/package.json')('playwright'));
 
-const [dist, shots] = process.argv.slice(2);
+const [dist, shots = new URL('../.runtime/screenshots', import.meta.url).pathname] = process.argv.slice(2);
 const srv = await serve(dist);
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 1400, height: 950 } });

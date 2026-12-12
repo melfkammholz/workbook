@@ -1,11 +1,11 @@
 // End-to-end check of chapter 03 (built together with 01 and 02) in headless Chromium: every exercise with a check
 // file fails on its starter and passes on its solution; hints, draft notes, extra material and code-only exercises.
-// Usage: node test/e2e-ch03.mjs <dist-dir> <screenshot-dir>
+// Usage: node test/e2e-ch03.mjs <dist-dir> [screenshot-dir, default .runtime/screenshots]
 import { createRequire } from 'node:module';
 import { serve } from './serve.mjs';
 const { chromium } = await import('playwright').catch(() => createRequire('/home/melf/Desktop/wb/workbook/package.json')('playwright'));
 
-const [dist, shots] = process.argv.slice(2);
+const [dist, shots = new URL('../.runtime/screenshots', import.meta.url).pathname] = process.argv.slice(2);
 const srv = await serve(dist);
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 1400, height: 950 } });
