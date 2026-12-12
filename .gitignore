@@ -3,7 +3,6 @@ node_modules/
 dist/
 __pycache__/
 # kept local, not in the repo
-/converted/
 /mockups/
 /spikes/
 /undefined/
