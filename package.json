@@ -1,30 +1,43 @@
 {
-  "name": "workbook",
-  "private": true,
+  "name": "workbook-base",
   "version": "0.1.0",
-  "type": "module",
-  "workspaces": [
-    "shared",
-    "server",
-    "web"
-  ],
+  "description": "Workbook 2: builds a static workbook site from a content repository",
   "scripts": {
-    "dev:server": "npm run dev -w server",
-    "dev:web": "npm run dev -w web",
-    "build": "npm run build -w web && npm run build -w server",
-    "watch": "npm run watch -w server & npm run watch -w web & wait",
-    "test-server": "scripts/test-server.sh",
-    "shot": "node scripts/shot.mjs",
-    "start": "node server/dist/index.js",
-    "test": "npm run test -w server",
-    "test:docker": "scripts/docker-test.sh",
-    "typecheck": "npm run typecheck -w shared -w server -w web",
-    "lint:content": "node server/dist/cli.js lint"
+    "typecheck": "tsc --noEmit -p .",
+    "build:runtime": "bash runtime/haskell/build.sh .runtime/haskell-build \"${BSDTAR:-.runtime/bsdtar.wasm}\"",
+    "build:sldcheck": "bash \"${SLDCHECK:-../../sldcheck}/scripts/build-wasm.sh\" \"$PWD/runtime/sld/sldcheck.wasm\""
   },
-  "engines": {
-    "node": ">=22.13"
+  "type": "module",
+  "dependencies": {
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/legacy-modes": "^6.5.5",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.3",
+    "@fontsource-variable/recursive": "^5.3.1",
+    "@lezer/highlight": "^1.2.5",
+    "@myriaddreamin/typst-ts-node-compiler": "0.8.0-rc4",
+    "idb": "^8.0.4",
+    "node-html-parser": "^9.0.18",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "shiki": "^4.6.1",
+    "swipl-wasm": "8.3.1",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
-    "playwright": "^1.65.0"
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  },
+  "private": true,
+  "bin": {
+    "workbook": "src/build/cli.ts"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }

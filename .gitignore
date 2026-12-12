@@ -1,9 +1,9 @@
-node_modules
-dist
-.data
-
-# Each author's own course folder, see the README
-compose.override.yaml
-.env
-.data-test-*.pid
-dist-*
+node_modules/
+.runtime/
+dist/
+__pycache__/
+# kept local, not in the repo
+/converted/
+/mockups/
+/spikes/
+/undefined/

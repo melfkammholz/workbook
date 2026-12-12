@@ -1,0 +1,1847 @@
+/* Workbook 2: a workbench. One bar on top that never changes; below it the rail and the sheets, laid on a desk.
+   One type family, Recursive: prose is its sans (MONO 0), code its mono (MONO 1), so a written answer and a
+   program are the same letters at another setting. Two themes, warm light and dark (src/theme.ts). */
+
+:root,
+[data-theme='light'] {
+  --desk: #ebe7e1;
+  --desk-ink: #2b2620;
+  --desk-muted: #756c62;
+  --surface: #fffdfa;
+  --paper: #faf7f2;
+  --ink: #26221d;
+  --muted: #6a6158;
+  --faint: #b2a99f;
+  --rule: #ebe5dd;
+  --rule-strong: #d6cdc1;
+  --hover: #f3eee7;
+  --accent: #2a59a8;
+  --accent-ink: #ffffff;
+  --accent-soft: #e9eef7;
+  --current-bg: #fffdfa;
+  --current-ink: #2a59a8;
+  --good: #3a7a52;
+  --good-soft: #e5f0e7;
+  --bad: #b03a32;
+  --bad-soft: #f8e6e1;
+  --flag: #b0701a;
+
+  --code-bg: #f6f2ec;
+  --code-keyword: #8f3f7f;
+  --code-string: #3a7a52;
+  --code-number: #a8571c;
+  --code-comment: #8a8076;
+  --code-type: #2a59a8;
+
+  --shadow: 0 1px 2px rgb(60 45 30 / 0.08), 0 8px 24px -14px rgb(60 45 30 / 0.28);
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  --desk: #171513;
+  --desk-ink: #ebe5dc;
+  --desk-muted: #9a9085;
+  --surface: #221f1b;
+  --paper: #1d1a17;
+  --ink: #ebe5dc;
+  --muted: #a59a8e;
+  --faint: #655c52;
+  --rule: #332e29;
+  --rule-strong: #463f38;
+  --hover: #2c2823;
+  --accent: #9fb8f0;
+  --accent-ink: #171513;
+  --accent-soft: #2b3040;
+  --current-bg: #2e2a25;
+  --current-ink: #ffffff;
+  --good: #7cc49a;
+  --good-soft: #1f2c22;
+  --bad: #ee8f80;
+  --bad-soft: #3a221d;
+  --flag: #e3ab5a;
+
+  --code-bg: #2a2621;
+  --code-keyword: #dba3d6;
+  --code-string: #9fd0a8;
+  --code-number: #f0b37e;
+  --code-comment: #8b8176;
+  --code-type: #9fb8f0;
+
+  --shadow: 0 1px 0 rgb(0 0 0 / 0.4), 0 12px 30px -12px rgb(0 0 0 / 0.7);
+  color-scheme: dark;
+}
+
+:root {
+  --text: 'Recursive Variable', system-ui, sans-serif;
+  --mono: 'Recursive Variable', ui-monospace, monospace;
+  --prose: 'MONO' 0, 'CASL' 0;
+  --code: 'MONO' 1, 'CASL' 0;
+  --display: 'MONO' 0, 'CASL' 0.35;
+  --measure: 66ch;
+  --frame: 1840px;
+  --rail: 15rem;
+  --bar: 3.6rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--text);
+  font-variation-settings: var(--prose);
+  font-size: 103.125%; /* 16.5px */
+  line-height: 1.6;
+  color: var(--ink);
+  background: var(--desk);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+}
+
+/* Code as the student types it: the mono setting, no ligatures turning -> into an arrow. */
+code,
+pre,
+kbd,
+.cm-editor,
+.repl,
+.mono {
+  font-family: var(--mono);
+  font-variation-settings: var(--code);
+  font-variant-ligatures: none;
+  font-feature-settings: 'liga' 0, 'calt' 0;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
+}
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+  font-weight: 700;
+  font-variation-settings: var(--display);
+}
+h1 {
+  font-size: 2rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  margin: 0 0 0.75rem;
+}
+
+/* ───────── the frame: bar, rail, desk ───────── */
+
+/* At most --frame wide and centred: on an ultrawide screen the desk shows on both sides. */
+.frame {
+  max-width: var(--frame);
+  margin: 0 auto;
+  padding: 0 1.25rem;
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  column-gap: 1.25rem;
+}
+
+/* The bar: the same on every page. Where you are on the left; on an item, its status and the pager on the right. */
+.bar {
+  grid-column: 1 / -1;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  min-height: var(--bar);
+  padding: 0.5rem 0;
+  background: var(--desk);
+  color: var(--desk-ink);
+  font-size: 0.9rem;
+}
+.crumbs {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  min-width: 0;
+  flex: 1;
+}
+.crumbs a {
+  color: var(--desk-ink);
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.crumbs a:hover {
+  text-decoration: underline;
+}
+.bar-course {
+  font-weight: 700;
+  flex: none;
+}
+.crumbs .sep {
+  color: var(--desk-muted);
+}
+.bar-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  flex: none;
+}
+.bar-settings {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding-left: 0.6rem;
+  border-left: 1px solid color-mix(in srgb, var(--desk-ink) 15%, transparent);
+}
+.bar-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: none;
+  color: var(--desk-muted);
+  padding: 0.3rem 0.5rem;
+  border-radius: 6px;
+  font-size: 0.82rem;
+}
+.bar-button:hover {
+  color: var(--desk-ink);
+  background: color-mix(in srgb, var(--desk-ink) 8%, transparent);
+}
+
+/* The rail lies on the desk, beside the sheets. */
+.rail {
+  position: sticky;
+  top: var(--bar);
+  align-self: start;
+  max-height: calc(100vh - var(--bar));
+  overflow-y: auto;
+  padding: 0.4rem 0.25rem 1.5rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  color: var(--desk-ink);
+  font-size: 0.86rem;
+}
+.rail-back {
+  color: var(--desk-muted);
+  text-decoration: none;
+  font-size: 0.82rem;
+  margin: 0 0.5rem;
+}
+.rail-back::before {
+  content: '‹ ';
+}
+.rail-chapter {
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.3;
+  color: var(--desk-ink);
+  text-decoration: none;
+  margin: 0.2rem 0.5rem 0.5rem;
+}
+.rail-chapter.current {
+  color: var(--accent);
+}
+.rail .part-title {
+  margin-left: 0.5rem;
+  color: var(--desk-muted);
+}
+.rail .chapter-list a,
+.rail .chapter-list li > span {
+  display: block;
+  padding: 0.2rem 0.5rem;
+  border-radius: 5px;
+  color: var(--desk-ink);
+  line-height: 1.35;
+}
+.rail .chapter-list a:hover {
+  background: color-mix(in srgb, var(--desk-ink) 7%, transparent);
+}
+.rail .chapter-list .unbuilt span {
+  color: var(--desk-muted);
+}
+
+/* The desk: sheets side by side. */
+.desk {
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+  padding-bottom: 1.25rem;
+}
+.sheet {
+  background: var(--surface);
+  border-radius: 4px;
+  box-shadow: var(--shadow);
+}
+.page {
+  flex: 0 1 52rem;
+  min-width: 0;
+  padding: 2rem 2.5rem 3rem;
+}
+.page > * {
+  max-width: var(--measure);
+}
+
+.lede {
+  color: var(--muted);
+  font-size: 1.1rem;
+  margin-top: 0;
+}
+
+/* ───────── lists of chapters and items ───────── */
+
+.part + .part {
+  margin-top: 1.25rem;
+}
+.part-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin: 0 0 0.35rem;
+}
+.part-summary {
+  color: var(--muted);
+  margin: -0.2rem 0 0.75rem;
+}
+
+.chapter-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.chapter-list li {
+  padding: 0.15rem 0;
+}
+.chapter-list a {
+  color: var(--ink);
+  text-decoration: none;
+}
+.chapter-list a:hover .chapter-name {
+  color: var(--accent);
+}
+.chapter-list .unbuilt {
+  color: var(--muted);
+  opacity: 0.7;
+}
+
+.home-chapters {
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--rule);
+}
+.home-chapters .part-title {
+  font-size: 1.25rem;
+  color: var(--ink);
+}
+.home-chapters .chapter-list {
+  counter-reset: chapter;
+}
+.home-chapters .chapter-list li {
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+.home-chapters .chapter-list a,
+.home-chapters .chapter-list li > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: baseline;
+}
+.home-chapters .chapter-name {
+  font-weight: 600;
+}
+.chapter-progress {
+  color: var(--muted);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.chapter-summary {
+  margin: 0.15rem 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.item-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.item-list a {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.3rem 0.5rem;
+  margin: 0 -0.5rem;
+  border-radius: 6px;
+  color: var(--ink);
+  text-decoration: none;
+  line-height: 1.35;
+}
+.item-list a:hover {
+  background: var(--hover);
+}
+.item-list .current a {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+/* In the rail the list lies on the desk; the item you are on is a piece of sheet. */
+.rail .item-list a {
+  margin: 0;
+  padding: 0.22rem 0.5rem;
+  border-radius: 5px;
+  color: var(--desk-ink);
+}
+.rail .item-list a:hover {
+  background: color-mix(in srgb, var(--desk-ink) 7%, transparent);
+}
+.rail .item-list .current a {
+  background: var(--current-bg);
+  color: var(--current-ink);
+  box-shadow: var(--shadow);
+}
+.rail .item-section {
+  color: var(--desk-muted);
+  margin-left: 0.5rem;
+}
+.item-list .ring {
+  flex: none;
+  margin-top: 0.12em;
+}
+.item-section {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin: 0.9rem 0 0.2rem;
+}
+.item-empty {
+  color: var(--muted);
+}
+
+.item-list.detailed {
+  margin: 2rem 0;
+  border-top: 1px solid var(--rule);
+}
+.item-list.detailed li:not(.item-section) {
+  border-bottom: 1px solid var(--rule);
+}
+.item-list.detailed a {
+  margin: 0;
+  padding: 0.65rem 0.25rem;
+  border-radius: 0;
+}
+.item-list.detailed .item-title {
+  flex: 1;
+}
+.item-meta {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+/* ───────── status rings: the one signature element ───────── */
+
+.ring-track {
+  fill: none;
+  stroke: var(--rule-strong);
+  stroke-width: 1.5;
+}
+.ring-fill {
+  fill: var(--muted);
+}
+.ring-progress .ring-track {
+  stroke: var(--accent);
+}
+.ring-progress .ring-fill {
+  fill: var(--accent);
+}
+.ring-done .ring-track {
+  stroke: var(--good);
+}
+.ring-done .ring-fill {
+  fill: var(--good);
+}
+.ring-check {
+  fill: none;
+  stroke: var(--surface);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ring-review .ring-track {
+  stroke: var(--flag);
+  stroke-dasharray: 3 2.2;
+}
+.ring-review .ring-fill {
+  fill: var(--flag);
+}
+
+.level {
+  display: inline-flex;
+  gap: 2px;
+  vertical-align: middle;
+}
+.level i {
+  width: 5px;
+  height: 11px;
+  border-radius: 1px;
+  background: var(--rule-strong);
+}
+.level i.on {
+  background: var(--muted);
+}
+
+.tag {
+  font-size: 0.78rem;
+  color: var(--muted);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 0 0.35rem;
+}
+
+/* ───────── item page ───────── */
+
+.item {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+}
+
+/* The title opens the first sheet, in the same place on a lesson and on an exercise. */
+.title-block {
+  margin-bottom: 1.4rem;
+}
+.item-kind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 0.25rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.title-block h1 {
+  margin: 0;
+}
+
+/* Lessons and checklists: one sheet to read, its sections beside it. */
+.reading {
+  flex: 0 1 52rem;
+  min-width: 0;
+  /* Room on the left for the widgets' icons, which hang in the margin (widgets.css). */
+  padding: 1.7rem 2.3rem 4rem 4.5rem;
+}
+.reading .item-body > * {
+  max-width: var(--measure);
+}
+.outline {
+  flex: 0 1 14rem;
+  position: sticky;
+  top: calc(var(--bar) + 0.4rem);
+  padding-top: 1.7rem;
+  display: flex;
+  flex-direction: column;
+  font-size: 0.86rem;
+}
+.outline h2 {
+  margin: 0 0 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--desk-muted);
+}
+.outline button {
+  text-align: left;
+  background: none;
+  border: 0;
+  border-left: 2px solid color-mix(in srgb, var(--desk-ink) 15%, transparent);
+  border-radius: 0;
+  padding: 0.2rem 0 0.2rem 0.7rem;
+  font-size: inherit;
+  line-height: 1.35;
+  color: var(--desk-muted);
+}
+.outline button:hover {
+  color: var(--desk-ink);
+}
+.outline button[aria-current] {
+  color: var(--desk-ink);
+  border-left-color: var(--accent);
+  font-weight: 600;
+}
+@media (max-width: 1319.98px) {
+  .outline {
+    display: none;
+  }
+}
+
+.status-menu {
+  position: relative;
+}
+.status-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.6rem 0.3rem 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--desk-ink) 25%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--desk-ink) 5%, transparent);
+  color: var(--desk-ink);
+  font-size: 0.86rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.status-button:hover,
+.status-button[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--desk-ink) 11%, transparent);
+}
+.status-button .icon {
+  color: var(--desk-muted);
+}
+.status-options {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.35rem);
+  z-index: 20;
+  min-width: 14rem;
+  padding: 0.3rem;
+  background: var(--surface);
+  border: 1px solid var(--rule-strong);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--ink) 14%, transparent);
+}
+.status-options button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+}
+.status-options button:hover,
+.status-options button:focus-visible {
+  background: var(--accent-soft);
+  outline: none;
+}
+.status-options [aria-checked='true'] {
+  font-weight: 600;
+}
+.status-options .icon {
+  margin-left: auto;
+  color: var(--accent);
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 0.1rem;
+}
+.pager-step {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 6px;
+  color: var(--desk-ink);
+}
+a.pager-step:hover {
+  background: color-mix(in srgb, var(--desk-ink) 10%, transparent);
+}
+span.pager-step {
+  opacity: 0.25;
+}
+.pager-at {
+  min-width: 3.4rem;
+  text-align: center;
+  font-size: 0.86rem;
+  color: var(--desk-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Exercises: the task on one sheet, the student's work on another. On a wide screen the two fill the window
+   and scroll each on their own; below that they stack. */
+.split {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+.pane-task {
+  padding: 1.7rem 2.3rem 3rem 4.5rem;
+}
+.pane-task > * {
+  max-width: var(--measure);
+}
+.pane-work {
+  display: flex;
+  flex-direction: column;
+  height: 85vh;
+  min-height: 30rem;
+  overflow: hidden;
+}
+
+@media (min-width: 1100px) {
+  .frame:has(.item-split) {
+    height: 100vh;
+    min-height: 0;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .frame:has(.item-split) .desk,
+  .item-split {
+    min-height: 0;
+    align-items: stretch;
+  }
+  .split {
+    flex-direction: row;
+    min-height: 0;
+    gap: 0;
+  }
+  /* The task pane's width is its share of the room the splitter leaves, padding included, so it follows the
+     pointer exactly; the work pane takes the rest. */
+  .pane-task {
+    flex: 0 1 calc(var(--task-split, 0.42) * (100% - 0.9rem));
+    min-width: 18rem;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .pane-work {
+    flex: 1 1 0;
+    min-width: 22rem;
+    height: auto;
+    min-height: 0;
+  }
+}
+
+.remarks {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  margin: 2rem 0;
+}
+
+.hints,
+.samples {
+  margin: 1.5rem 0;
+}
+.hint,
+.sample {
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  margin-bottom: 0.75rem;
+}
+.hint-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--accent);
+  margin-bottom: 0.25rem;
+}
+
+textarea {
+  width: 100%;
+  font: inherit;
+  font-variation-settings: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--rule-strong);
+  border-radius: 6px;
+  padding: 0.75rem 0.9rem;
+  resize: vertical;
+  line-height: 1.5;
+}
+textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* ───────── buttons ───────── */
+
+button,
+.button {
+  font: inherit;
+  font-variation-settings: inherit;
+  font-size: 0.92rem;
+  cursor: pointer;
+  border-radius: 4px;
+  padding: 0.45rem 0.95rem;
+  border: 1px solid transparent;
+  text-decoration: none;
+  display: inline-block;
+}
+.icon {
+  flex: none;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 650;
+}
+.primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.secondary {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--rule-strong);
+}
+.secondary:hover:not(:disabled) {
+  border-color: var(--ink);
+}
+.quiet {
+  background: transparent;
+  color: var(--accent);
+  padding-left: 0;
+  padding-right: 0;
+}
+.quiet:hover {
+  text-decoration: underline;
+}
+.small {
+  font-size: 0.82rem;
+}
+
+/* ───────── the student's work: the same parts for code and for a written answer ───────── */
+/* head (file or "Your answer", tools) · the surface to write on · a dock (REPL and tests, or the preview) · a footer */
+
+.code-panel,
+.answer {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+}
+
+.work-head {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  min-height: 3rem;
+  padding: 0 0.6rem 0 1.2rem;
+  border-bottom: 1px solid var(--rule);
+}
+.work-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 700;
+  font-size: 0.88rem;
+}
+.code-head .work-name {
+  font-family: var(--mono);
+  font-variation-settings: var(--code);
+}
+.tabs {
+  display: flex;
+  gap: 1.1rem;
+  min-width: 0;
+  overflow-x: auto;
+}
+.tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 0.7rem 0.1rem 0.6rem;
+  font-family: var(--mono);
+  font-variation-settings: var(--code);
+  font-size: 0.85rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.tabs button.given {
+  font-variation-settings: 'MONO' 1, 'CASL' 0, 'slnt' -10;
+}
+.tabs button.given svg {
+  opacity: 0.7;
+}
+.tabs button.active {
+  color: var(--ink);
+  font-weight: 700;
+  border-bottom-color: var(--accent);
+}
+.code-actions {
+  display: flex;
+  gap: 0.15rem;
+  flex: none;
+}
+.tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.55rem;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.tool:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.tool.on {
+  color: var(--accent);
+}
+@container (max-width: 30rem) {
+  .tool span {
+    display: none;
+  }
+}
+
+/* The surface: the editor, or the page for a written answer. */
+.editor {
+  flex: 1 1 0;
+  min-height: 8rem;
+  display: flex;
+  flex-direction: column;
+}
+.editor .cm-editor {
+  flex: 1;
+  min-height: 0;
+  font-size: 0.88rem;
+  background: var(--surface);
+  color: var(--ink);
+}
+.editor .cm-editor.cm-focused {
+  outline: none;
+}
+.editor .cm-scroller {
+  font-family: var(--mono);
+  line-height: 1.75;
+  padding-top: 0.6rem;
+}
+.editor .cm-gutters {
+  background: var(--surface);
+  color: var(--faint);
+  border-right: 0;
+}
+.editor .cm-lineNumbers .cm-gutterElement {
+  min-width: 2.6rem;
+  padding: 0 0.75rem 0 0.3rem;
+  font-size: 0.78rem;
+}
+.editor .cm-activeLine,
+.editor .cm-activeLineGutter {
+  background: color-mix(in srgb, var(--accent-soft) 50%, transparent);
+}
+.editor .cm-activeLineGutter {
+  color: var(--muted);
+}
+.editor .cm-cursor {
+  border-left-color: var(--ink);
+}
+.editor .cm-selectionBackground,
+.editor .cm-focused .cm-selectionBackground {
+  background: color-mix(in srgb, var(--accent) 25%, transparent) !important;
+}
+.editor .cm-matchingBracket {
+  background: var(--accent-soft);
+  outline: 1px solid var(--rule-strong);
+}
+
+.answer .write {
+  flex: 1.4 1 0;
+  min-height: 8rem;
+  border: 0;
+  border-radius: 0;
+  resize: none;
+  padding: 0.9rem 1.2rem;
+  font-size: 1rem;
+  line-height: 1.75;
+  background: var(--surface);
+}
+.answer .write:focus {
+  box-shadow: none;
+}
+.answer .write:focus-visible {
+  outline: none;
+  background: color-mix(in srgb, var(--accent-soft) 18%, var(--surface));
+}
+
+/* The solution stands in for the editor, marked as not the student's. */
+.solution {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-left: 3px solid var(--accent);
+}
+.solution-note {
+  padding: 0.35rem 0.75rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* Below the surface: the REPL and the tests' results, or the preview of an answer. */
+.dock {
+  flex: 1 1 0;
+  min-height: 7rem;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--rule);
+  background: var(--paper);
+}
+/* The surface and the dock share the room as the splitter between them says. */
+.code-panel > .editor,
+.code-panel > .solution {
+  flex: var(--work-split, 0.58) 1 0;
+}
+.code-panel > .dock {
+  flex: calc(1 - var(--work-split, 0.58)) 1 0;
+}
+.sld-panel > .editor,
+.sld-panel > .solution {
+  flex: var(--sld-split, 0.5) 1 0;
+}
+.sld-panel > .dock {
+  flex: calc(1 - var(--sld-split, 0.5)) 1 0;
+}
+
+/* A handle between two panes: a thin line that shows on hover and while dragged. */
+.splitter {
+  flex: none;
+  position: relative;
+  touch-action: none;
+  z-index: 1;
+}
+.splitter::after {
+  content: '';
+  position: absolute;
+  border-radius: 2px;
+  background: transparent;
+  transition: background 0.12s;
+}
+.splitter:hover::after,
+.splitter:focus-visible::after,
+.splitter:active::after {
+  background: var(--accent);
+}
+.splitter:focus-visible {
+  outline: none;
+}
+.splitter-row {
+  width: 0.9rem;
+  cursor: col-resize;
+}
+.splitter-row::after {
+  top: 2rem;
+  bottom: 2rem;
+  left: calc(50% - 1.5px);
+  width: 3px;
+}
+.splitter-column {
+  height: 0;
+  cursor: row-resize;
+}
+.splitter-column::before {
+  content: '';
+  position: absolute;
+  inset: -5px 0;
+}
+.splitter-column::after {
+  left: 0;
+  right: 0;
+  top: -1.5px;
+  height: 3px;
+}
+body.dragging-row,
+body.dragging-row * {
+  cursor: col-resize !important;
+  user-select: none;
+}
+body.dragging-column,
+body.dragging-column * {
+  cursor: row-resize !important;
+  user-select: none;
+}
+@media (max-width: 1099.98px) {
+  .splitter-row {
+    display: none;
+  }
+}
+.dock-tabs {
+  flex: none;
+  display: flex;
+  gap: 0.2rem;
+  padding: 0.3rem 0.8rem 0 1rem;
+  border-bottom: 1px solid var(--rule);
+  overflow-x: auto;
+}
+.dock-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: -1px;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 4px 4px 0 0;
+  background: none;
+  color: var(--muted);
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.dock-tabs button.active {
+  background: var(--paper);
+  border-color: var(--rule);
+  border-bottom-color: var(--paper);
+  color: var(--ink);
+}
+.dock-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.dock-body > .test-report,
+.dock-empty {
+  flex: 1;
+  overflow-y: auto;
+}
+/* Everything in the dock starts at the same place: the REPL, the tests, a note that nothing is there yet. */
+.dock-empty {
+  margin: 0;
+  padding: 0.6rem 1.2rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.count {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+.count.good {
+  color: var(--good);
+  background: var(--good-soft);
+}
+.count.bad {
+  color: var(--bad);
+  background: var(--bad-soft);
+}
+.load-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--rule-strong);
+}
+.load-dot.ok {
+  background: var(--good);
+}
+.load-dot.bad {
+  background: var(--bad);
+}
+.load-dot.pending {
+  background: var(--accent);
+  animation: pulse 1s ease-in-out infinite alternate;
+}
+@keyframes pulse {
+  to {
+    opacity: 0.3;
+  }
+}
+
+/* The footer: that the work is saved, the shortcut, and the one thing to do next. */
+.foot {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  padding: 0.5rem 0.7rem 0.5rem 1.2rem;
+  border-top: 1px solid var(--rule);
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.foot .gap {
+  flex: 1;
+}
+.saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.saved::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--good);
+}
+.foot-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--good);
+  font-weight: 650;
+  padding: 0.42rem 0.4rem;
+}
+.run {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.42rem 0.95rem 0.42rem 0.8rem;
+  font-size: 0.88rem;
+}
+.test-report.stale {
+  opacity: 0.45;
+  transition: opacity 0.2s;
+}
+.run.stop {
+  font-weight: 600;
+  color: var(--bad);
+  background: var(--bad-soft);
+  border-color: var(--bad);
+}
+.run.stop:hover {
+  filter: brightness(0.97);
+}
+.shortcut {
+  font-size: 0.72rem;
+  color: var(--muted);
+  border: 1px solid var(--rule-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  padding: 0.02rem 0.35rem;
+}
+.runtime-note {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.runtime-note.bad {
+  color: var(--bad);
+}
+
+.test-report {
+  padding: 0.6rem 1.2rem;
+}
+.report-head {
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+.report-note {
+  font-size: 0.9rem;
+  color: var(--muted);
+  margin: -0.25rem 0 0.5rem;
+}
+.report-head.good {
+  color: var(--good);
+}
+.report-head.bad {
+  color: var(--bad);
+}
+.results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.9rem;
+}
+.result {
+  display: grid;
+  grid-template-columns: 1.4rem 1fr;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+.result:last-child {
+  border-bottom: 0;
+}
+.result-mark {
+  font-weight: 700;
+}
+.result-pass .result-mark {
+  color: var(--good);
+}
+.result-fail .result-mark,
+.result-error .result-mark,
+.result-timeout .result-mark {
+  color: var(--bad);
+}
+.result-message {
+  grid-column: 2;
+  margin: 0.25rem 0 0.15rem;
+}
+pre.ghc-output,
+.result-message {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  background: var(--code-bg);
+  border-radius: 6px;
+  padding: 0.5rem 0.65rem;
+  overflow-x: auto;
+  white-space: pre-wrap;
+}
+
+.repl {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+}
+.repl-log {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.6rem 1.2rem 0;
+}
+.repl-log pre {
+  margin: 0 0 0.3rem;
+  white-space: pre-wrap;
+  font-family: inherit;
+}
+.repl-in {
+  color: var(--accent);
+}
+.repl-err {
+  color: var(--bad);
+}
+.repl-status {
+  margin: 0 0 0.4rem;
+  color: var(--muted);
+  font-family: var(--text);
+  font-variation-settings: var(--prose);
+  font-size: 0.85rem;
+}
+.repl-status.bad {
+  color: var(--bad);
+}
+.repl-note {
+  color: var(--muted);
+  font-style: italic;
+}
+.repl-input {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 1.2rem 0.6rem;
+}
+.repl-input span {
+  color: var(--accent);
+}
+.repl-input input {
+  flex: 1;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--rule-strong);
+  padding: 0.3rem 0;
+}
+.repl-input input[aria-busy='true'] {
+  color: var(--muted);
+}
+.repl-input .repl-stop {
+  color: var(--bad);
+}
+.repl-input .repl-stop:hover {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.repl-input input:focus {
+  outline: none;
+  border-bottom-color: var(--accent);
+}
+
+/* ───────── checklist ───────── */
+
+.questions {
+  list-style: none;
+  padding: 0;
+  margin: 1.5rem 0;
+  counter-reset: q;
+}
+.question {
+  padding: 1.1rem 0;
+  border-top: 1px solid var(--rule);
+}
+.question > .text > :first-child {
+  margin-top: 0;
+}
+.rating {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0.75rem 0 0.5rem;
+}
+.rating button {
+  background: transparent;
+  border: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: 0.85rem;
+  padding: 0.3rem 0.7rem;
+}
+.rating button:hover {
+  border-color: var(--rule-strong);
+  color: var(--ink);
+}
+.rating button.below {
+  border-color: var(--accent-soft);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+.rating button.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.question-note {
+  min-height: 4.5rem;
+  font-size: 0.92rem;
+}
+
+/* ───────── text compiled from Typst ───────── */
+
+.text > :first-child {
+  margin-top: 0;
+}
+.text p,
+.text ul,
+.text ol {
+  margin: 0 0 0.9em;
+}
+.text h2 {
+  font-size: 1.35rem;
+  margin: 2rem 0 0.6rem;
+}
+.text h3 {
+  font-size: 1.1rem;
+  margin: 1.5rem 0 0.5rem;
+}
+.text ul,
+.text ol {
+  padding-left: 1.4em;
+}
+.text li + li {
+  margin-top: 0.2em;
+}
+/* a list item with a nested list has its text wrapped in <p> */
+.text li > p {
+  margin: 0;
+}
+.text li > ul,
+.text li > ol {
+  margin: 0.2em 0 0;
+}
+.text code,
+.item-title code,
+h1 code,
+.rail code {
+  font-family: var(--mono);
+  font-size: 0.86em;
+}
+.text :not(pre) > code {
+  background: var(--code-bg);
+  padding: 0.08em 0.3em;
+  border-radius: 4px;
+}
+.text pre {
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  line-height: 1.55;
+  background: var(--code-bg);
+  border-radius: 8px;
+  padding: 0.8rem 1rem;
+  overflow-x: auto;
+}
+.text pre code {
+  font-size: inherit;
+}
+
+/* MathML in the browser's math font, a little larger than the text around it. */
+math {
+  font-size: 1.08em;
+}
+.text math[display='block'] {
+  margin: 1em 0;
+  overflow-x: auto;
+}
+
+.wb-columns {
+  column-gap: 1.5rem;
+}
+.wb-columns pre {
+  break-inside: avoid;
+  margin-top: 0;
+}
+.wb-colbreak {
+  break-after: column;
+}
+@media (max-width: 640px) {
+  .wb-columns {
+    column-count: 1 !important;
+  }
+}
+
+.wb-cite-work {
+  display: inline-flex;
+  flex-direction: column;
+}
+.wb-work-title {
+  font-weight: 600;
+}
+.wb-work-meta {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.wb-work-body {
+  font-size: 0.92rem;
+}
+.wb-xref-pending {
+  color: var(--muted);
+  border-bottom: 1px dotted var(--rule-strong);
+}
+.wb-muted {
+  color: var(--muted);
+}
+
+.chapter-intro {
+  margin: 1.5rem 0;
+}
+.chapter-intro ul {
+  padding-left: 1.1rem;
+}
+
+/* Shiki (at build time) colours tokens with these variables; they follow the editor's colours. */
+:root {
+  --shiki-foreground: var(--ink);
+  --shiki-background: transparent;
+  --shiki-token-keyword: var(--code-keyword);
+  --shiki-token-constant: var(--code-type);
+  --shiki-token-string: var(--code-string);
+  --shiki-token-string-expression: var(--code-string);
+  --shiki-token-comment: var(--code-comment);
+  --shiki-token-function: var(--ink);
+  --shiki-token-parameter: var(--ink);
+  --shiki-token-punctuation: var(--muted);
+  --shiki-token-link: var(--accent);
+  --shiki-token-inserted: var(--good);
+  --shiki-token-deleted: var(--bad);
+  --shiki-token-changed: var(--flag);
+}
+.wb-hl {
+  background: none;
+}
+
+/* ───────── narrow screens ───────── */
+
+/* Below this the rail goes: the bar leads to the chapter, whose page lists its items. */
+@media (max-width: 1099.98px) {
+  .frame {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rail {
+    display: none;
+  }
+  .status-options {
+    right: auto;
+    left: 0;
+  }
+}
+@media (max-width: 760px) {
+  .frame {
+    padding: 0 0.6rem;
+  }
+  .bar {
+    position: static;
+    flex-wrap: wrap;
+  }
+  .crumbs {
+    flex-basis: 100%;
+  }
+  .bar-tools {
+    flex: 1;
+  }
+  .bar-settings {
+    margin-left: auto;
+  }
+  .page,
+  .reading,
+  .pane-task {
+    padding: 1.25rem 1.1rem 2rem;
+  }
+  h1 {
+    font-size: 1.6rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+@media (pointer: coarse) {
+  .shortcut,
+  .foot-note:has(.shortcut) {
+    display: none;
+  }
+}
+
+/* ───────── the student's progress, offline use ───────── */
+
+.progress {
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--rule);
+}
+.progress h2 {
+  font-size: 1.25rem;
+}
+.progress-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 1rem 0;
+}
+.with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.progress-message {
+  color: var(--good);
+}
+.progress-message.bad {
+  color: var(--bad);
+}
+.progress-offline {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.progress-offline .icon {
+  color: var(--good);
+  vertical-align: -0.15em;
+}
+
+.update-notice {
+  position: fixed;
+  z-index: 20;
+  right: 1rem;
+  bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  max-width: calc(100vw - 2rem);
+  padding: 0.6rem 0.6rem 0.6rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--rule-strong);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.14);
+}
+
+/* A line typed for the running program: input, like a statement, but without the prompt. */
+.repl-log pre.repl-stdin {
+  min-height: 1.2em;
+  color: var(--accent);
+}
+.repl-input .hidden-prompt {
+  visibility: hidden;
+}
+
+/* ── SLD trees (pages/SldPanel.tsx, sld/SldTreeView.tsx) ── */
+
+/* Problems in the editor: the line tinted, the place underlined; a line lit up from the picture. */
+.editor .cm-problem-line-error {
+  background: color-mix(in srgb, var(--bad-soft) 70%, transparent);
+}
+.editor .cm-problem-line-warning {
+  background: color-mix(in srgb, var(--flag) 10%, transparent);
+}
+.editor .cm-problem-error {
+  text-decoration: underline wavy var(--bad);
+  text-underline-offset: 3px;
+}
+.editor .cm-problem-warning {
+  text-decoration: underline wavy var(--flag);
+  text-underline-offset: 3px;
+}
+.editor .cm-hover-line {
+  background: color-mix(in srgb, var(--accent-soft) 85%, transparent);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+/* The picture wants room: the dock takes as much as the editor. */
+.dock-sld {
+  flex-grow: 1.4;
+  min-height: 12rem;
+}
+.sld-view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  background: var(--paper);
+}
+.sld-view > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.sld-node,
+.sld-edge {
+  cursor: pointer;
+  outline: none;
+}
+.sld-message {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0 2rem;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.88rem;
+  pointer-events: none;
+}
+.sld-stale {
+  position: absolute;
+  left: 0.75rem;
+  top: 0.6rem;
+  margin: 0;
+  padding: 0.2rem 0.6rem;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  box-shadow: var(--shadow);
+  color: var(--bad);
+  font-size: 0.78rem;
+}
+.sld-tools {
+  position: absolute;
+  right: 0.5rem;
+  top: 0.5rem;
+  display: flex;
+  gap: 0.1rem;
+  padding: 0.15rem;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  box-shadow: var(--shadow);
+}
+.sld-tools .tool {
+  padding: 0.3rem;
+}
+/* A syntax error, above the picture of the last tree that could be read. */
+.sld-problem {
+  flex: none;
+  padding: 0.45rem 1rem 0.5rem;
+  border-bottom: 1px solid var(--rule);
+  background: var(--bad-soft);
+  color: var(--bad);
+  font-size: 0.85rem;
+}
+.sld-problem button.quiet {
+  padding: 0;
+  color: inherit;
+  font-weight: 600;
+}
+.sld-problem pre {
+  margin: 0.2rem 0 0;
+  white-space: pre-wrap;
+  font-family: var(--mono);
+  font-variation-settings: var(--code);
+  font-size: 0.8rem;
+  color: var(--ink);
+}
+.sld-findings .results {
+  margin-top: 0.25rem;
+}
+.sld-finding button {
+  display: grid;
+  grid-template-columns: 1.1rem auto auto 1fr;
+  gap: 0.6rem;
+  align-items: baseline;
+  width: 100%;
+  padding: 0.35rem 0.4rem;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  font: inherit;
+  font-size: 0.88rem;
+}
+.sld-finding button:hover {
+  background: var(--hover);
+}
+.sld-sev {
+  font-weight: 700;
+  text-align: center;
+}
+.sld-error .sld-sev {
+  color: var(--bad);
+}
+.sld-warning .sld-sev {
+  color: var(--flag);
+}
+.sld-info .sld-sev {
+  color: var(--muted);
+}
+.sld-where,
+.sld-code {
+  font-family: var(--mono);
+  font-variation-settings: var(--code);
+  font-size: 0.78rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.sld-english {
+  margin-top: 0.6rem;
+}
