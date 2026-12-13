@@ -1,5 +1,5 @@
 // Every exercise with a check file in the given chapters, in headless Chromium: the starter does not pass every test,
-// the solution (each file's, as "Lösung zeigen" shows it) does. Each exercise starts with an empty store. In a shared
+// the solution (each file's, as "Lösungsvorschlag zeigen" shows it) does. Each exercise starts with an empty store. In a shared
 // group the build's solution has the group's earlier exercises solved too (lr-decomposition multiplies matrices as
 // block-matrices taught), so a later exercise's solution passes by itself.
 // Usage: node test/e2e-solutions.mjs <dist-dir> <screenshot-dir> <chapter-id>...

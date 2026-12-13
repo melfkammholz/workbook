@@ -752,12 +752,10 @@ span.pager-step {
   margin: 2rem 0;
 }
 
-.hints,
-.samples {
+.hints {
   margin: 1.5rem 0;
 }
-.hint,
-.sample {
+.hint {
   padding: 0.75rem 1rem;
   border-radius: 8px;
   background: var(--accent-soft);
@@ -1020,6 +1018,25 @@ button:disabled {
   font-weight: 600;
   color: var(--accent);
   background: var(--accent-soft);
+}
+/* The written part of a solution: alone it fills the pane, above code it takes what it needs and scrolls. */
+.solution-text {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 0.75rem 1rem;
+}
+.solution-text + .editor {
+  flex: 1 1 0;
+  min-height: 8rem;
+  border-top: 1px solid var(--rule);
+}
+.solution-text:has(+ .editor) {
+  flex: 0 1 auto;
+  max-height: 55%;
+}
+.solution-text > * + * {
+  margin-top: 1rem;
 }
 
 /* Below the surface: the REPL and the tests' results, or the preview of an answer. */

@@ -123,7 +123,8 @@ sumTree (l :+: r) = sumTree l + sumTree r
 ```
 
 Only `#ifdef TEMPLATE`, `#ifndef TEMPLATE`, `#else` and `#endif` are understood, in `.hs` and `.pl` alike. The browser
-never sees the directives. An exercise has a "show solution" button if its file has at least one `TEMPLATE` block.
+never sees the directives. An exercise has a "Lösungsvorschlag zeigen" button if its file has at least one `TEMPLATE`
+block or its text has a `#sample`; the button shows both together (decided 2026-12-13).
 
 ## Shared file groups
 

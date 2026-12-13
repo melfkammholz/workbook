@@ -69,10 +69,10 @@ ok(/^\d+ von 9 Tests bestanden$/.test(head1) && !head1.startsWith('9 '), `starte
 ok((await page.locator('.report-note:has-text("not implemented")').count()) === 1, 'starter: "not implemented" reported once');
 await shot('tests-starter');
 
-await page.click('button:has-text("Lösung zeigen")');
+await page.click('button:has-text("Lösungsvorschlag zeigen")');
 const solution = await page.evaluate(() => document.querySelectorAll('.solution .cm-content')[0].innerText);
 await shot('solution');
-await page.click('button:has-text("Lösung ausblenden")');
+await page.click('button:has-text("Lösungsvorschlag ausblenden")');
 // Type the solution into the editor (replace all).
 await page.click('.code-panel > .editor .cm-content');
 await page.keyboard.press('Control+A');

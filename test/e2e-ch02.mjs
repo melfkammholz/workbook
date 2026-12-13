@@ -31,9 +31,9 @@ const runTests = async (expect) => {
   return head();
 };
 const solutionOf = async () => {
-  await page.click('button:has-text("Lösung zeigen")');
+  await page.click('button:has-text("Lösungsvorschlag zeigen")');
   const s = await page.evaluate(() => document.querySelector('.solution .cm-content').cmTile.view.state.doc.toString());
-  await page.click('button:has-text("Lösung ausblenden")');
+  await page.click('button:has-text("Lösungsvorschlag ausblenden")');
   return s;
 };
 

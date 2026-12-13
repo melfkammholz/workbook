@@ -10,16 +10,12 @@ export interface ItemState {
   answer: string;
   /** The student's code, by file path (for a scratch editor: "Scratch.hs"). */
   files: Record<string, string>;
-  /** How many hints are open. */
-  hints: number;
-  /** The sample answer was opened at some point. */
-  sampleSeen: boolean;
   /** Checklists: per question id. */
   ratings: Record<string, { rating: number; note: string }>;
   updated: number;
 }
 
-export const emptyState = (): ItemState => ({ status: 'todo', answer: '', files: {}, hints: 0, sampleSeen: false, ratings: {}, updated: 0 });
+export const emptyState = (): ItemState => ({ status: 'todo', answer: '', files: {}, ratings: {}, updated: 0 });
 
 const STORE = 'items';
 let db: IDBPDatabase | null = null;
@@ -39,7 +35,11 @@ export async function openStore(): Promise<void> {
   });
   const keys = await db.getAllKeys(STORE);
   const values = await db.getAll(STORE);
-  keys.forEach((k, i) => items.set(String(k), { ...emptyState(), ...values[i] }));
+  keys.forEach((k, i) => {
+    // Older records also kept how many hints were open and whether the sample was seen: no longer stored.
+    const { hints: _hints, sampleSeen: _sampleSeen, ...v } = values[i] as ItemState & { hints?: unknown; sampleSeen?: unknown };
+    items.set(String(k), { ...emptyState(), ...v });
+  });
   addEventListener('pagehide', flush);
 }
 
@@ -125,8 +125,6 @@ export function readBackup(text: string): Backup | null {
     if (typeof v['status'] === 'string' && STATUSES.has(v['status'])) s.status = v['status'] as ItemState['status'];
     if (typeof v['answer'] === 'string') s.answer = v['answer'];
     if (strings(v['files'])) s.files = v['files'] as Record<string, string>;
-    if (typeof v['hints'] === 'number') s.hints = v['hints'];
-    if (typeof v['sampleSeen'] === 'boolean') s.sampleSeen = v['sampleSeen'];
     if (isRecord(v['ratings']))
       for (const [q, r] of Object.entries(v['ratings']))
         if (isRecord(r) && typeof r['rating'] === 'number') s.ratings[q] = { rating: r['rating'], note: typeof r['note'] === 'string' ? r['note'] : '' };

@@ -83,7 +83,7 @@ The build takes them out of the item's HTML and stores them separately:
 | --- | --- | --- | --- |
 | `remark` | moved below the task | stays inline | stays inline |
 | `hint` | list, shown one by one | list (lessons have none today) | – |
-| `sample` | list, behind "show sample answer" | – | – |
+| `sample` | list, the written part of the suggested solution: behind "Lösungsvorschlag zeigen" in the work pane, above the code solution if there is one | – | – |
 | `question` | – | – | list of `{id, html}` |
 | `draft` | removed (the dev server shows it) | removed | removed |
 
@@ -161,8 +161,7 @@ item id:
 
 | Thing | Saved |
 | --- | --- |
-| hints | how many are open, per exercise |
-| sample | whether it was opened (shown as such, so the student knows they looked) |
+| hints, suggested solution | nothing: they start closed on every visit (decided 2026-12-13) |
 | checklist question | rating 1–5 and a note, per question id |
 | quiz, steps, tabs, fold widgets | nothing |
 

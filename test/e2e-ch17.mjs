@@ -60,12 +60,12 @@ ok((await page.locator('.sld-view [data-node]').first().getAttribute('aria-label
 ok((await page.locator('.sld-panel .cm-line').first().locator('span').count()) > 0, 'editor: the notation is highlighted');
 await shot('ch17-sld-starter');
 
-// The reference solution, from "Lösung zeigen": its picture is drawn too.
-await page.click('button:has-text("Lösung zeigen")');
+// The reference solution, from "Lösungsvorschlag zeigen": its picture is drawn too.
+await page.click('button:has-text("Lösungsvorschlag zeigen")');
 const solution = await page.evaluate((v) => eval(v).state.doc.toString(), view('.solution .cm-content'));
 ok(solution.includes('| member(X1, [X1|_1]).') && !solution.includes('#ifndef'), 'solution: the whole tree, without the TEMPLATE lines');
 ok(await waitNodes(8), `solution: drawn with 8 nodes (${await nodes()})`);
-await page.click('button:has-text("Lösung ausblenden")');
+await page.click('button:has-text("Lösungsvorschlag ausblenden")');
 ok(await waitNodes(1), 'hidden again: the picture is the student\'s tree');
 
 // A syntax error: said above the picture, marked in the editor, the last tree stays, faded.

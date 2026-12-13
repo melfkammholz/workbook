@@ -25,22 +25,21 @@ export function ExerciseBody({ ex, title }: { ex: Exercise; title: ReactNode }) 
             ))}
           </aside>
         )}
-        <Hints id={ex.id} hints={ex.text.hints} />
-        {ex.text.samples.length > 0 && <Samples id={ex.id} samples={ex.text.samples} />}
+        <Hints hints={ex.text.hints} />
       </section>
       <Splitter name="task-split" axis="row" label={t.resize} min={0.25} max={0.7} />
       <div className="sheet pane pane-work">
-        {!ex.code ? <WrittenAnswer id={ex.id} /> : ex.code.language === 'sld' ? <SldPanel ex={ex} code={ex.code} /> : <CodePanel ex={ex} code={ex.code as RunCode} />}
+        {!ex.code ? <WrittenAnswer id={ex.id} samples={ex.text.samples} /> : ex.code.language === 'sld' ? <SldPanel ex={ex} code={ex.code} /> : <CodePanel ex={ex} code={ex.code as RunCode} />}
       </div>
     </div>
   );
 }
 
-function Hints({ id, hints }: { id: string; hints: string[] }) {
+// Hints and the suggested solution start closed on every visit: whether a student opened them is not kept.
+function Hints({ hints }: { hints: string[] }) {
   const t = useT();
-  const [state, update] = useItem(id);
+  const [open, setOpen] = useState(0);
   if (!hints.length) return null;
-  const open = Math.min(state.hints, hints.length);
   return (
     <section className="hints">
       {hints.slice(0, open).map((h, i) => (
@@ -50,7 +49,7 @@ function Hints({ id, hints }: { id: string; hints: string[] }) {
         </div>
       ))}
       {open < hints.length && (
-        <button type="button" className="quiet" onClick={() => update((s) => ({ hints: Math.min(s.hints + 1, hints.length) }))}>
+        <button type="button" className="quiet" onClick={() => setOpen((n) => Math.min(n + 1, hints.length))}>
           {t.showHint(open + 1)}
         </button>
       )}
@@ -58,39 +57,34 @@ function Hints({ id, hints }: { id: string; hints: string[] }) {
   );
 }
 
-function Samples({ id, samples }: { id: string; samples: string[] }) {
+/** The button that shows and hides an exercise's suggested solution, the same in every kind of work pane. */
+export function SolutionToggle({ shown, onToggle }: { shown: boolean; onToggle: () => void }) {
   const t = useT();
-  const [state, update] = useItem(id);
-  const [open, setOpen] = useState(false);
   return (
-    <section className="samples">
-      {open ? (
-        <div className="sample">
-          <div className="hint-label">{t.sample}</div>
-          {samples.map((s, i) => (
-            <Html key={i} html={s} />
-          ))}
-        </div>
-      ) : (
-        <button
-          type="button"
-          className="quiet"
-          onClick={() => {
-            setOpen(true);
-            if (!state.sampleSeen) update(() => ({ sampleSeen: true }));
-          }}
-        >
-          {t.showSample}
-        </button>
-      )}
-    </section>
+    <button type="button" className={`tool${shown ? ' on' : ''}`} aria-pressed={shown} onClick={onToggle} title={shown ? t.hideSolution : t.showSolution}>
+      <Icon name={shown ? 'eyeOff' : 'eye'} />
+      <span>{shown ? t.hideSolution : t.showSolution}</span>
+    </button>
+  );
+}
+
+/** The written part of a suggested solution (the task's `#sample`s), above its code if it has any. */
+export function SolutionText({ samples }: { samples: string[] }) {
+  if (!samples.length) return null;
+  return (
+    <div className="solution-text">
+      {samples.map((s, i) => (
+        <Html key={i} html={s} />
+      ))}
+    </div>
   );
 }
 
 /** A written answer, laid out like the code: a head, the page to write on, and a footer. */
-function WrittenAnswer({ id }: { id: string }) {
+function WrittenAnswer({ id, samples }: { id: string; samples: string[] }) {
   const t = useT();
   const [state, update] = useItem(id);
+  const [showSolution, setShowSolution] = useState(false);
   return (
     <section className="answer" aria-label={t.yourAnswer}>
       <div className="work-head">
@@ -105,14 +99,22 @@ function WrittenAnswer({ id }: { id: string }) {
               <span>{t.startOver}</span>
             </button>
           )}
+          {samples.length > 0 && <SolutionToggle shown={showSolution} onToggle={() => setShowSolution((v) => !v)} />}
         </div>
       </div>
-      <textarea
-        id={`answer-${id}`}
-        className="write"
-        value={state.answer}
-        onChange={(e) => update(() => ({ answer: e.target.value }))}
-      />
+      {showSolution ? (
+        <div className="solution">
+          <div className="solution-note">{t.solution}</div>
+          <SolutionText samples={samples} />
+        </div>
+      ) : (
+        <textarea
+          id={`answer-${id}`}
+          className="write"
+          value={state.answer}
+          onChange={(e) => update(() => ({ answer: e.target.value }))}
+        />
+      )}
       <div className="run-bar foot">
         <Saved />
         <span className="gap" />
@@ -173,7 +175,8 @@ function CodePanel({ ex, code }: { ex: Exercise; code: RunCode }) {
   const file = code.files.find((f) => f.path === tab);
   // Support files (given modules the student's code imports) are shown read-only, after the student's files.
   const given = code.support.find((f) => f.path === tab);
-  const hasSolution = code.files.some((f) => f.solution !== null);
+  const samples = ex.text.samples;
+  const hasSolution = samples.length > 0 || code.files.some((f) => f.solution !== null);
 
   // The REPL always has the code as it is now: loaded again a moment after each change, and after the tests.
   useEffect(() => {
@@ -223,7 +226,8 @@ function CodePanel({ ex, code }: { ex: Exercise; code: RunCode }) {
     if (confirm(others > 0 ? t.startOverGroupConfirm(others) : t.startOverConfirm)) update(() => ({ files: {} }));
   };
   const passed = run?.results.filter((r) => r.status === 'pass').length ?? 0;
-  const solutionShown = showSolution && file?.solution != null;
+  // The written part of the solution is shown with every file's code, and alone where a file has none.
+  const solutionShown = showSolution && (file?.solution != null || samples.length > 0);
 
   return (
     <section className="code-panel" aria-label={t.code} onFocus={() => setWanted(true)}>
@@ -255,20 +259,16 @@ function CodePanel({ ex, code }: { ex: Exercise; code: RunCode }) {
               <span>{t.startOver}</span>
             </button>
           )}
-          {hasSolution && (
-            <button type="button" className={`tool${showSolution ? ' on' : ''}`} aria-pressed={showSolution} onClick={() => setShowSolution((v) => !v)} title={showSolution ? t.hideSolution : t.showSolution}>
-              <Icon name={showSolution ? 'eyeOff' : 'eye'} />
-              <span>{showSolution ? t.hideSolution : t.showSolution}</span>
-            </button>
-          )}
+          {hasSolution && <SolutionToggle shown={showSolution} onToggle={() => setShowSolution((v) => !v)} />}
         </div>
       </div>
       {given ? (
         <Editor key={`given:${tab}`} label={`${tab} (${t.readOnlyFile})`} value={given.text} readOnly language={code.language} />
       ) : solutionShown ? (
         <div className="solution">
-          <div className="solution-note">{(code.group?.exercises.indexOf(ex.id) ?? 0) > 0 ? t.solutionWithEarlier : t.solution}</div>
-          <Editor key={`solution:${tab}`} label={`${t.solution}: ${tab}`} value={file.solution!} readOnly language={code.language} />
+          <div className="solution-note">{(code.group?.exercises.indexOf(ex.id) ?? 0) > 0 && file?.solution != null ? t.solutionWithEarlier : t.solution}</div>
+          <SolutionText samples={samples} />
+          {file?.solution != null && <Editor key={`solution:${tab}`} label={`${t.solution}: ${tab}`} value={file.solution} readOnly language={code.language} />}
         </div>
       ) : (
         <Editor

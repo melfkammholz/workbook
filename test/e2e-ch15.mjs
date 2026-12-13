@@ -34,9 +34,9 @@ const runTests = async (expect) => {
   return head();
 };
 const solutionOf = async () => {
-  await page.click('button:has-text("Lösung zeigen")');
+  await page.click('button:has-text("Lösungsvorschlag zeigen")');
   const s = await page.evaluate(() => document.querySelector('.solution .cm-content').cmTile.view.state.doc.toString());
-  await page.click('button:has-text("Lösung ausblenden")');
+  await page.click('button:has-text("Lösungsvorschlag ausblenden")');
   return s;
 };
 const query = async (q) => {
@@ -130,9 +130,9 @@ await page.waitForSelector(editor);
 ok((await doc()).includes('append(_, [X, Y|_]'), 'all-major: the work from semitone-append carries over');
 const h6 = await runTests('von 3');
 ok(/^0 von 3/.test(h6), `all-major with the other part only: ${h6}`);
-await page.click('button:has-text("Lösung zeigen")');
+await page.click('button:has-text("Lösungsvorschlag zeigen")');
 const note = await page.locator('.solution-note').textContent();
-await page.click('button:has-text("Lösung ausblenden")');
+await page.click('button:has-text("Lösungsvorschlag ausblenden")');
 ok(note.includes('früheren Aufgaben'), `all-major: the note says the earlier part is solved (${note})`);
 const s2 = await solutionOf();
 ok(s2.includes('append(_, [X, Y|_]') && s2.includes('all_major(R, Cs)'), 'all-major: the solution reveals its own part and the earlier one');
