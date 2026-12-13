@@ -147,9 +147,13 @@ export function LevelMark({ level }: { level: 1 | 2 | 3 }) {
 export function ItemList({ chapter, current, detailed = false }: { chapter: ChapterRef; current?: string; detailed?: boolean }) {
   const t = useT();
   useStoreVersion();
+  // A checklist that ends a chapter with sections is about the whole chapter, not the last section: set it apart.
+  const last = chapter.items.length - 1;
+  const divideAt = chapter.items[last]?.kind === 'checklist' && chapter.items.some((i) => i.kind === 'section') ? last : -1;
   return (
     <ol className={`item-list${detailed ? ' detailed' : ''}`}>
-      {chapter.items.map((it, i) =>
+      {chapter.items.flatMap((it, i) => [
+        ...(i === divideAt ? [<li key="divider" className="item-divider" role="separator" />] : []),
         it.kind === 'section' ? (
           <li key={`s${i}`} className="item-section">
             <Html as="span" className="" html={it.titleHtml} />
@@ -163,7 +167,7 @@ export function ItemList({ chapter, current, detailed = false }: { chapter: Chap
             </a>
           </li>
         ),
-      )}
+      ])}
       {!chapter.items.length && <li className="item-empty">{t.notBuilt}</li>}
     </ol>
   );

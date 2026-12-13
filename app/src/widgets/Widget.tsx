@@ -153,8 +153,13 @@ function OpenQuestion({ parts }: { parts: Part[] }) {
       {hint ? <Html html={hint.html} className="text w-muted" /> : null}
       {answer ? (
         shown ? (
-          <div className="w-answer-shown w-settle" aria-live="polite">
-            <Html html={answer.html} className="text" />
+          // The answer grows open from where the button was, so the frame does not jump to its new height.
+          <div className="w-grow" aria-live="polite">
+            <div>
+              <div className="w-answer-shown">
+                <Html html={answer.html} className="text" />
+              </div>
+            </div>
           </div>
         ) : (
           <div>
@@ -238,14 +243,12 @@ function Tabs({ parts, label }: { parts: Part[]; label?: string | undefined }) {
           </button>
         ))}
       </div>
-      {/* All of them stay laid out, so switching does not move the page. */}
-      <div className="w-stack">
-        {parts.map((p, i) => (
-          <div key={i} role="tabpanel" id={`${id}-p${i}`} aria-labelledby={`${id}-t${i}`} aria-hidden={i !== at} inert={i !== at}>
-            <Html html={p.html} />
-          </div>
-        ))}
-      </div>
+      {/* Only the tab shown takes room: the frame is as tall as it, not as the tallest tab. */}
+      {parts.map((p, i) => (
+        <div key={i} role="tabpanel" id={`${id}-p${i}`} aria-labelledby={`${id}-t${i}`} hidden={i !== at} className="w-settle">
+          <Html html={p.html} />
+        </div>
+      ))}
     </Frame>
   );
 }

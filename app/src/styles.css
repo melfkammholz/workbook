@@ -442,6 +442,18 @@ h1 {
   color: var(--muted);
   margin: 0.9rem 0 0.2rem;
 }
+.item-divider {
+  margin: 0.9rem 0 0.4rem;
+  border-top: 1px solid var(--rule);
+}
+.rail .item-divider {
+  margin-left: 0.5rem;
+  margin-right: 0.5rem;
+  border-top-color: color-mix(in srgb, var(--desk-ink) 15%, transparent);
+}
+.item-list.detailed .item-divider {
+  margin: 1.5rem 0 0;
+}
 .item-empty {
   color: var(--muted);
 }

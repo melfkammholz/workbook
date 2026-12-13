@@ -301,11 +301,6 @@
   font-variation-settings: var(--code); font-size: 0.92em; }
 .w-inline p { display: inline; margin: 0; }
 
-/* ── steps, tabs ── */
-.w-stack { display: grid; }
-.w-stack > * { grid-area: 1 / 1; min-width: 0; }
-.w-stack > [aria-hidden='true'] { visibility: hidden; }
-
 /* ── recipe ── */
 .w-recipe { display: grid; grid-template-columns: 26px minmax(0, 1fr); column-gap: 0.75rem; }
 @media (min-width: 640px) {
@@ -352,6 +347,10 @@
 /* ── motion ── */
 @keyframes w-settle { from { opacity: 0; transform: translateY(4px); } }
 .w-settle { animation: w-settle 180ms ease-out; }
+/* Grows open to its height: the child clips while the row grows from nothing. */
+.w-grow { display: grid; grid-template-rows: 1fr; animation: w-grow 260ms ease-out; }
+.w-grow > * { min-height: 0; overflow: hidden; }
+@keyframes w-grow { from { grid-template-rows: 0fr; opacity: 0; } }
 .w-shake { animation: w-shake 0.3s; }
 @keyframes w-shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 .w-flip { animation: w-flip 0.38s ease-in-out; }
