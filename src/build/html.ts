@@ -3,8 +3,7 @@
 
 import crypto from 'node:crypto';
 import { HTMLElement, parse } from 'node-html-parser';
-import { highlightProlog } from './prologHighlight.ts';
-import { bundledLanguages, createCssVariablesTheme, createHighlighter, type Highlighter } from 'shiki';
+import { highlightHtml } from '../../app/src/highlight.ts';
 import type { ItemText } from '../types.ts';
 import { requestOf, type Evaluation } from '../widgets/evaluations.ts';
 
@@ -202,40 +201,17 @@ async function highlightCode(root: HTMLElement, post: Post): Promise<void> {
 
 const PLAIN = new Set(['text', 'txt', 'plain']);
 
-/** Shiki's colours as CSS variables (`--shiki-token-keyword` and so on): the page's theme sets them. */
-const THEME = createCssVariablesTheme({ name: 'workbook', variablePrefix: '--shiki-', fontStyle: true });
-
+/** Code in texts, coloured by the editor's own modes (`app/src/highlight.ts`), so that both colour code alike. */
 export class CodeHighlighter {
-  #hl: Promise<Highlighter> = createHighlighter({ themes: [THEME], langs: [] });
-  #loaded = new Map<string, Promise<boolean>>();
-  /** Languages that Shiki does not know, for a warning. */
+  /** Languages without a mode, for a warning. */
   unknown = new Set<string>();
 
-  async #ensure(lang: string): Promise<boolean> {
-    let p = this.#loaded.get(lang);
-    if (!p) {
-      p = (async () => {
-        if (!(lang in bundledLanguages)) return false;
-        await (await this.#hl).loadLanguage(lang as keyof typeof bundledLanguages);
-        return true;
-      })();
-      this.#loaded.set(lang, p);
-    }
-    return p;
-  }
-
-  /** The inside of a <code> element for this text, or null for a language Shiki does not know. */
+  /** The inside of a <code> element for this text, or null for a language without a mode. */
   async inner(text: string, lang: string): Promise<string | null> {
     // `text` (and `txt`, `plain`) ask for no highlighting.
     if (PLAIN.has(lang)) return null;
-    if (lang === 'prolog' || lang === 'pl') return highlightProlog(text);
-    if (!(await this.#ensure(lang))) {
-      this.unknown.add(lang);
-      return null;
-    }
-    const html = (await this.#hl).codeToHtml(text, { lang, theme: 'workbook' });
-    const inner = parse(html, PARSE).querySelector('code');
-    // One span per line, joined by newlines inside <pre>; inline code is a single line.
-    return inner ? inner.innerHTML : null;
+    const html = highlightHtml(text, lang);
+    if (html === null) this.unknown.add(lang);
+    return html;
   }
 }

@@ -974,6 +974,10 @@ button:disabled {
 .editor .cm-cursor {
   border-left-color: var(--ink);
 }
+/* The editor draws no cursor of its own: this is the browser's caret, which CodeMirror's theme makes black. */
+.editor .cm-editor .cm-content {
+  caret-color: var(--ink);
+}
 .editor .cm-selectionBackground,
 .editor .cm-focused .cm-selectionBackground {
   background: color-mix(in srgb, var(--accent) 25%, transparent) !important;
@@ -1551,22 +1555,22 @@ math {
   padding-left: 1.1rem;
 }
 
-/* Shiki (at build time) colours tokens with these variables; they follow the editor's colours. */
-:root {
-  --shiki-foreground: var(--ink);
-  --shiki-background: transparent;
-  --shiki-token-keyword: var(--code-keyword);
-  --shiki-token-constant: var(--code-type);
-  --shiki-token-string: var(--code-string);
-  --shiki-token-string-expression: var(--code-string);
-  --shiki-token-comment: var(--code-comment);
-  --shiki-token-function: var(--ink);
-  --shiki-token-parameter: var(--ink);
-  --shiki-token-punctuation: var(--muted);
-  --shiki-token-link: var(--accent);
-  --shiki-token-inserted: var(--good);
-  --shiki-token-deleted: var(--bad);
-  --shiki-token-changed: var(--flag);
+/* Code, in the editor and in texts alike: `app/src/highlight.ts` gives each kind of token one of these classes. */
+.tok-keyword {
+  color: var(--code-keyword);
+}
+.tok-string {
+  color: var(--code-string);
+}
+.tok-number {
+  color: var(--code-number);
+}
+.tok-comment {
+  color: var(--code-comment);
+  font-style: italic;
+}
+.tok-type {
+  color: var(--code-type);
 }
 .wb-hl {
   background: none;

@@ -129,9 +129,11 @@ warning. Typst never runs in the browser.
 Code blocks and inline code get their language from the `#set raw(lang: …)` in the header, as before. The old app set
 `raw(theme: none)` and highlighted the code in the browser.
 
-**Decided 2026-12-11:** highlight at build time (e.g. Shiki in the build, with classes the theme colours for light and dark)
-instead of in the browser. I'd do it at build time: there is less JS on every page and nothing jumps when highlighting
-lands. The editor needs its own Haskell and Prolog grammars anyway, so this adds nothing there.
+**Decided 2026-12-11:** highlight at build time instead of in the browser: there is less JS on every page and nothing
+jumps when highlighting lands. **Decided 2026-12-13:** with the editor's own CodeMirror modes and token classes
+(`app/src/highlight.ts`), not Shiki, so that code looks the same in a text and in the editor. Languages: `haskell`
+(`hs`), `prolog` (`pl`), `sld`, `java`, `python` (`py`); `text` is left plain, and any other language too, with a
+warning.
 
 ## Widgets that need an interpreter
 

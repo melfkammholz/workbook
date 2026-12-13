@@ -1,17 +1,12 @@
-// A code editor: CodeMirror 6 with a Haskell, Prolog or SLD-tree mode, coloured from the page's CSS variables. It can
-// mark lines with problems, light up a line from outside, go to a line, and say where its cursor is.
+// A code editor: CodeMirror 6 with a Haskell, Prolog or SLD-tree mode, coloured as the code in texts is (`highlight.ts`).
+// It can mark lines with problems, light up a line from outside, go to a line, and say where its cursor is.
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
-import { HighlightStyle, StreamLanguage, bracketMatching, indentUnit, syntaxHighlighting } from '@codemirror/language';
-import { haskell } from '@codemirror/legacy-modes/mode/haskell';
+import { bracketMatching, indentUnit, syntaxHighlighting } from '@codemirror/language';
 import { EditorState, StateEffect, StateField, type Range } from '@codemirror/state';
 import { Decoration, EditorView, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers, type DecorationSet } from '@codemirror/view';
-import { tags } from '@lezer/highlight';
 import { useEffect, useRef } from 'react';
 import type { Language } from '../../src/types.ts';
-import { prolog } from './prologMode.ts';
-import { sld } from './sldMode.ts';
-
-const MODES = { haskell: StreamLanguage.define(haskell), prolog: StreamLanguage.define(prolog), sld: StreamLanguage.define(sld) };
+import { MODES, highlighter } from './highlight.ts';
 
 /** A problem at a place in the text: its line is marked, and its range underlined. Lines and columns count from 1. */
 export interface EditorMark {
@@ -58,14 +53,6 @@ function decorate(state: EditorState, marks: EditorMark[], hover: number | null)
   return Decoration.set(ranges, true);
 }
 
-const style = HighlightStyle.define([
-  { tag: [tags.keyword, tags.operator, tags.definitionKeyword], color: 'var(--code-keyword)' },
-  { tag: [tags.string, tags.character], color: 'var(--code-string)' },
-  { tag: [tags.number, tags.bool, tags.atom], color: 'var(--code-number)' },
-  { tag: [tags.comment, tags.meta], color: 'var(--code-comment)', fontStyle: 'italic' },
-  { tag: [tags.typeName, tags.className, tags.special(tags.variableName), tags.standard(tags.variableName)], color: 'var(--code-type)' },
-]);
-
 interface Props {
   value: string;
   onChange?: (text: string) => void;
@@ -101,8 +88,8 @@ export function Editor({ value, onChange, readOnly = false, onRun, label, langua
           bracketMatching(),
           highlightActiveLineGutter(),
           ...(readOnly ? [] : [highlightActiveLine()]),
-          MODES[language],
-          syntaxHighlighting(style),
+          MODES[language]!,
+          syntaxHighlighting(highlighter),
           marksField,
           indentUnit.of('  '),
           EditorState.tabSize.of(2),

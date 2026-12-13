@@ -177,7 +177,7 @@ export async function buildContent(root: string, o: { chapters?: string[]; evalu
   for (const c of chapters) for (const i of c.items) if (i.kind === 'exercise' && i.code?.group) members.set(i.code.group.id, [...(members.get(i.code.group.id) ?? []), i.id]);
   for (const c of chapters) for (const i of c.items) if (i.kind === 'exercise' && i.code?.group) i.code.group.exercises = members.get(i.code.group.id)!;
   for (const w of works) if (!cited.has(w.key) && selected.size === allChapters.length) warn('references.bib', `"${w.key}" is cited nowhere`);
-  for (const lang of highlighter.unknown) warn('', `code in language "${lang}" is not highlighted (unknown to Shiki)`);
+  for (const lang of highlighter.unknown) warn('', `code in language "${lang}" is not highlighted (the editor has no mode for it)`);
 
   // The CSS most texts share goes into one file; a text keeps its own only if it differs.
   const typstCss = [...styles.entries()].filter(([css]) => css).sort((a, b) => b[1] - a[1])[0]?.[0] ?? '';

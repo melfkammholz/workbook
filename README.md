@@ -11,7 +11,7 @@ npm run typecheck
 ```
 
 - `src/build/`: the build. `content.ts` reads the course and compiles the chosen chapters (typst.ts, no Typst
-  CLI); `html.ts` splits the marked asides, fills in xref titles and highlights code with Shiki (Prolog with the editor's own mode, `prologHighlight.ts`: Shiki's grammar leaves most of it plain); `code.ts` splits
+  CLI); `html.ts` splits the marked asides, fills in xref titles and highlights code with the editor's own modes (`app/src/highlight.ts`), so texts and editor colour code alike; `code.ts` splits
   `#ifdef TEMPLATE` into starter and solution; `bib.ts` reads `references.bib`.
 - `src/widgets/`: shared by the build and the app: `fold.ts` works out a fold from a data declaration, and
   `evaluations.ts` builds the expressions the fold widgets show. The build evaluates them (`src/build/evaluate.ts`:
