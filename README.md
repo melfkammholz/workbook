@@ -32,7 +32,10 @@ npm run typecheck
   wasm32-wasi GHC 9.14 toolchain in `~/.ghc-wasm-9.14`). The build copies it into the site. A REPL statement
   reads stdin from the page: `Workbench.hs` gives each statement a fresh stdin whose reads await
   `globalThis.wbReadStdin()` in the worker; `runtime.mjs` `input(text)` answers, and the timeout stops while it
-  waits. In the REPL, Enter sends the line, Ctrl+D ends the input.
+  waits. In the REPL, Enter sends the line, Ctrl+D ends the input. `runtime/haskell/setup-toolchain.sh` installs the
+  toolchain (ghc-wasm-meta pinned to one commit) and `bsdtar.wasm` (checksum checked); CI runs it and then
+  `npm run build:runtime` (workbook-deklprog's `.github/workflows/pages.yml`, which caches the image until
+  `runtime/haskell/` changes).
 
 - `runtime/sld/`: [sldcheck](https://github.com/melfkammholz/sldcheck), which checks SLD trees, compiled to
   WebAssembly (`sldcheck.wasm`, 0.6.0.0, 2.9 MB, checked in) and run in `worker.mjs` with the WASI shim of the Haskell
