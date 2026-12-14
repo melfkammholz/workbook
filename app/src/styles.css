@@ -1530,6 +1530,55 @@ h1 code,
   font-size: inherit;
 }
 
+/* Typst tables: horizontal rules only, a header row from table.header, cells aligned at the top. */
+.text table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  margin: 1em 0;
+  font-size: 0.95em;
+}
+.text th,
+.text td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.45em 1.1em 0.45em 0;
+  border-bottom: 1px solid var(--rule);
+}
+.text th:last-child,
+.text td:last-child {
+  padding-right: 0;
+}
+.text th {
+  font-weight: 600;
+  border-bottom: 1.5px solid var(--rule-strong);
+}
+.text tr:last-child td {
+  border-bottom: none;
+}
+.text td :not(pre) > code,
+.text th :not(pre) > code,
+.text td > code,
+.text th > code {
+  white-space: nowrap;
+}
+.text td pre {
+  margin: 0;
+  padding: 0.4rem 0.6rem;
+}
+
+/* Code side by side in a Typst grid: the cell's gap spaces the blocks, not their margins. */
+.text .wb-grid {
+  margin: 1em 0;
+}
+.wb-grid > div > pre {
+  margin: 0.2em 0;
+}
+.wb-grid > div > p:first-child {
+  margin: 0 0 0.3em;
+}
+
 /* MathML in the browser's math font, a little larger than the text around it. */
 math {
   font-size: 1.08em;
