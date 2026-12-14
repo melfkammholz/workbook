@@ -2,7 +2,7 @@
 import { createContext, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from './icons.tsx';
-import type { ChapterRef, Course, ItemRef, ItemText } from '../../src/types.ts';
+import type { ChapterRef, Course, ItemRef, ItemText, ThreadRef } from '../../src/types.ts';
 import { takeWidgets, type WidgetHost } from './widgets/host.ts';
 import { KINDS, Widget } from './widgets/Widget.tsx';
 import { href } from './router.ts';
@@ -145,22 +145,50 @@ export function LevelMark({ level }: { level: 1 | 2 | 3 }) {
 
 /** The items of a chapter, for the rail and the chapter page. */
 export function ItemList({ chapter, current, detailed = false }: { chapter: ChapterRef; current?: string; detailed?: boolean }) {
+  // A checklist that ends a chapter is about the whole chapter, not the last section or lesson: set it apart.
+  const last = chapter.items.length - 1;
+  const divideAt = last > 0 && chapter.items[last]?.kind === 'checklist' ? last : -1;
+  return <Entries entries={chapter.items} current={current} detailed={detailed} divideAt={divideAt} />;
+}
+
+/** A thread's steps, under the chapter each run of them is in, for the rail and the thread page. Links keep to the thread. */
+export function StepList({ course, thread, current, detailed = false }: { course: Course; thread: ThreadRef; current?: string; detailed?: boolean }) {
+  const chapters = course.parts.flatMap((p) => p.chapters);
+  const entries: Entry[] = [];
+  thread.steps.forEach((s, i) => {
+    const ch = chapters.find((c) => c.id === s.chapter);
+    if (thread.steps[i - 1]?.chapter !== s.chapter) entries.push({ kind: 'section', titleHtml: escapeHtml(ch?.title ?? s.chapter) });
+    const ref = ch?.items.find((it) => it.kind !== 'section' && it.id === s.id);
+    entries.push(ref ?? { kind: 'missing', id: s.id, titleHtml: s.titleHtml });
+  });
+  return <Entries entries={entries} current={current} detailed={detailed} via={thread.id} />;
+}
+
+/** An item of a chapter that is not in this build: listed, not linked. */
+type Entry = ItemRef | { kind: 'missing'; id: string; titleHtml: string };
+
+function Entries({ entries, current, detailed, divideAt = -1, via }: { entries: Entry[]; current?: string; detailed: boolean; divideAt?: number; via?: string }) {
   const t = useT();
   useStoreVersion();
-  // A checklist that ends a chapter with sections is about the whole chapter, not the last section: set it apart.
-  const last = chapter.items.length - 1;
-  const divideAt = chapter.items[last]?.kind === 'checklist' && chapter.items.some((i) => i.kind === 'section') ? last : -1;
   return (
     <ol className={`item-list${detailed ? ' detailed' : ''}`}>
-      {chapter.items.flatMap((it, i) => [
+      {entries.flatMap((it, i) => [
         ...(i === divideAt ? [<li key="divider" className="item-divider" role="separator" />] : []),
         it.kind === 'section' ? (
           <li key={`s${i}`} className="item-section">
             <Html as="span" className="" html={it.titleHtml} />
           </li>
+        ) : it.kind === 'missing' ? (
+          <li key={it.id} className="item-missing" title={t.notBuilt}>
+            <span>
+              <StatusRing status={getItem(it.id).status} decorative />
+              <Html as="span" className="item-title" html={it.titleHtml} />
+              {detailed && <span className="item-meta">{t.notBuilt}</span>}
+            </span>
+          </li>
         ) : (
           <li key={it.id} className={it.id === current ? 'current' : ''}>
-            <a href={href.item(it.id)} aria-current={it.id === current ? 'page' : undefined}>
+            <a href={href.item(it.id, via)} aria-current={it.id === current ? 'page' : undefined}>
               <StatusRing status={getItem(it.id).status} />
               <Html as="span" className="item-title" html={it.titleHtml} />
               {detailed && <ItemMeta it={it} />}
@@ -168,10 +196,12 @@ export function ItemList({ chapter, current, detailed = false }: { chapter: Chap
           </li>
         ),
       ])}
-      {!chapter.items.length && <li className="item-empty">{t.notBuilt}</li>}
+      {!entries.length && <li className="item-empty">{t.notBuilt}</li>}
     </ol>
   );
 }
+
+const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 function ItemMeta({ it }: { it: Exclude<ItemRef, { kind: 'section' }> }) {
   const t = useT();
@@ -185,7 +215,8 @@ function ItemMeta({ it }: { it: Exclude<ItemRef, { kind: 'section' }> }) {
   );
 }
 
-export function doneCount(chapter: ChapterRef): [number, number] {
-  const ids = chapter.items.flatMap((i) => (i.kind === 'section' ? [] : [i.id]));
+/** How many items of a chapter or a thread are done, of how many. */
+export function doneCount(of: ChapterRef | ThreadRef): [number, number] {
+  const ids = 'steps' in of ? of.steps.map((s) => s.id) : of.items.flatMap((i) => (i.kind === 'section' ? [] : [i.id]));
   return [ids.filter((id) => getItem(id).status === 'done').length, ids.length];
 }

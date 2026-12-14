@@ -126,22 +126,28 @@
 .w-top-end { flex: none; }
 .w-thread > .w-frame { padding-bottom: 0.2rem; }
 
-/* "‹ Step 2 of 5 ›" in the title line */
-.w-pager { display: flex; align-items: center; gap: 0.15rem; font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.w-pager button {
+/* steps: one list, each number on the widget's line (.w-thread::before), so the line runs through the steps.
+   --d is the number's disc; its centre sits on the line, half an icon (--m) to the right of the thread's edge. */
+.w-frame .w-steps { --d: 1.35rem; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1.15rem; }
+.w-frame .w-step { position: relative; min-width: 0; margin: 0; padding: 0; }
+.w-step-n {
+  position: absolute;
+  top: -0.1rem;
+  left: calc(var(--m) / 2 - var(--m) - var(--g) - var(--d) / 2);
   display: grid;
   place-items: center;
-  width: 1.7rem;
-  height: 1.7rem;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: none;
+  width: var(--d);
+  height: var(--d);
+  border-radius: 50%;
+  background: var(--role-soft);
   color: var(--role);
+  font-size: 0.72rem;
+  font-weight: 680;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
-.w-pager button:hover:not(:disabled) { background: var(--role-soft); }
-.w-pager button:disabled { color: var(--faint); cursor: default; }
-.w-step-label { font-size: 0.82rem; font-weight: 640; color: var(--muted); margin: 0 0 0.3rem; }
+.w-frame .w-step-label { font-weight: 640; color: var(--ink); margin: 0 0 0.35rem; line-height: 1.3; }
+.w-step > .text > :first-child { margin-top: 0; }
 
 /* tabs: pills, the chosen one in the role's colour */
 .w-tabs { display: flex; flex-wrap: wrap; gap: 0.1rem; margin-left: -0.55rem; }
@@ -162,6 +168,11 @@
 :is(.reading, .pane-task) .w-thread { margin-left: 0; padding-left: 0; }
   .w-top { margin-left: 0; }
   .w-thread::before, .w-thread::after { display: none; }
+  /* No line to hang the numbers on: each stands before its label, and the step's text takes the whole width. */
+  .w-frame .w-step { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 0.55rem; align-items: center; }
+  .w-step-n { position: static; }
+  .w-step > .text { grid-column: 1 / -1; margin-top: 0.35rem; }
+  .w-frame .w-step-label { margin: 0; }
 }
 .w-frame .text { font-size: inherit; }
 .w-frame .text > :last-child { margin-bottom: 0; }
@@ -231,22 +242,29 @@
 }
 .w-frame .w-action:hover { background: var(--code-bg); color: var(--ink); }
 
-/* ── step bar ── */
-.w-stepbar { display: flex; align-items: center; gap: 0.75rem; }
-.w-dots { display: flex; flex: none; gap: 4px; }
-.w-frame .w-dots button {
-  width: 8px;
-  height: 8px;
-  border-radius: 99px;
-  background: var(--rule-strong);
-  transition: width 0.2s, background-color 0.2s;
+/* ── step bar: "‹ Step 2 of 5 ›", in the title line or, with the step's name before it, in the body ── */
+.w-pager { display: flex; align-items: center; gap: 0.15rem; font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.w-pager button {
+  display: grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  color: var(--role, var(--accent));
+  cursor: pointer;
 }
-.w-frame .w-dots button:hover { background: var(--muted); }
-.w-frame .w-dots button.past { background: color-mix(in srgb, var(--accent) 50%, transparent); }
-.w-frame .w-dots button.now { width: 24px; background: var(--accent); }
-.w-stepbar-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; color: var(--muted); }
-.w-stepbar-label b { font-weight: 600; color: var(--ink); }
-.w-stepbar-buttons { display: flex; flex: none; align-items: center; gap: 4px; }
+.w-pager button:hover:not(:disabled) { background: var(--role-soft, var(--accent-soft)); }
+.w-pager button:disabled { color: var(--faint); cursor: default; }
+/* The eye or the play button: a helper, not a direction, so it stays grey. */
+.w-pager .w-icon-button { margin-right: 0.25rem; color: var(--muted); }
+.w-pager .w-icon-button:hover { color: var(--ink); }
+.w-stepbar { display: flex; align-items: center; gap: 0.75rem; }
+.w-stepbar-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.82rem; font-weight: 640; color: var(--muted); }
+.w-nested-head { display: flex; justify-content: flex-end; }
 
 /* Answers as chips, where a widget asks for a guess on the way (fold steps). */
 .w-predict .w-answers { display: flex; flex-wrap: wrap; gap: 0.4rem; }

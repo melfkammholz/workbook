@@ -78,6 +78,19 @@ them with `--verbose`, but never fails because of them.
 | `options` | Extra compiler flags, e.g. `["-XOverloadedStrings"]`. |
 | `program` | For `.sld` only, and required there: the Prolog program the SLD tree is about. The student sees it read-only next to the tree. An SLD tree has no `check` (the program is the test), no `support`, and is in no shared group. The build checks the reference tree (the `#ifndef TEMPLATE` part) with sldcheck: an error in it fails the build. The notation is sldcheck 0.6's: the empty goal is `?- .`, not `?- true.` |
 
+**Console IO in Haskell tests:** a check file that imports `Workbook.Console` can run the student's `IO` code with
+scripted input and recorded output: `withConsole input action` returns the action's result (`Nothing` if the input ran
+out first) and what it printed; `transcript` returns the output with the input shown as typed. `withConsoleUpTo n`
+stops a program that never ends after `n` lines of output. For such test runs only, a test-only `Prelude`, `System.IO`
+and `Control.Concurrent` replace the console functions (`getLine`, `putStrLn`, `hGetLine stdin`, …) and `threadDelay`,
+which does not wait inside `withConsole`; outside it they use the real console. The student writes plain `IO` code and
+sees none of it: the files are not shown, the REPL and other checks do not load them. API and details:
+`assets/haskell/Workbook/Console.hs`.
+
+**How code is written:** `sourceFile "M.hs"` (in `Workbook.Check`) reads the student's file, and `definitionTokens
+"f" source` gives the tokens of `f`'s definition without comments and literals, for a check such as "written without
+`do`" (`notElem "do" (definitionTokens …)`). A rough check on the text, not a parse: it sees only `f`'s own equations.
+
 The four shapes found in the course:
 
 ```yaml
@@ -175,7 +188,8 @@ shared:
 | `- page: x` | `- lesson: x` |
 | `defaults: {scratch: …}` | `scratch: …` |
 | `code.shared: <thread>`, files in `threads/<thread>.yml` | `code.shared: <group>`, files in the chapter's `shared:` |
-| threads, adventures, `finale`, flashcards | dropped |
+| threads | back, as paths through items: see threads.md |
+| adventures, `finale`, flashcards | dropped |
 | `python-array` | dropped for now |
 | `after`, `start-here`, `long`, `kind`, `tags`, `similar` | kept in the YAML, ignored |
 

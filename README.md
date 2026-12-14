@@ -1,7 +1,7 @@
 # workbook-base
 
 Builds a workbook (a content repository: `workbook.yml`, `chapters/*/chapter.yml`, Typst texts, code) into a static
-site that runs entirely in the browser. Formats: `format/chapter-yml.md`, `format/typst.md`.
+site that runs entirely in the browser. Formats: `format/chapter-yml.md`, `format/threads.md`, `format/typst.md`.
 
 ```sh
 node src/build/cli.ts build [--chapters 01-expressions-functions] [--out dist] <course-dir>
@@ -26,7 +26,8 @@ npm run typecheck
   An SLD tree (`.sld`) has its own panel, `pages/SldPanel.tsx`: the tree drawn as it is written (`sld/SldTreeView.tsx`,
   `sld/layout.ts`, from sldcheck's web page), syntax errors as the student types, and "Baum prüfen", which lists every
   problem sldcheck finds and marks it in the editor and the picture.
-- `assets/`: the Typst prelude and `Workbook/Check.hs`.
+- `assets/`: the Typst prelude and the Haskell test library: `Workbook/Check.hs`, and for checks of console IO
+  `Workbook/Console.hs` with its test-only `Prelude`, `System.IO` and `Control.Concurrent` (`Workbook/Shadow/`).
 - `runtime/haskell/`: GHC in the browser (from spike 1). The image (49 MB) is built with
   `BSDTAR=.runtime/bsdtar.wasm npm run build:runtime` into `.runtime/haskell-build/site` (git-ignored; needs the
   wasm32-wasi GHC 9.14 toolchain in `~/.ghc-wasm-9.14`). The build copies it into the site. A REPL statement

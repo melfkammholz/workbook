@@ -1,4 +1,4 @@
-{-# LANGUAGE ScopedTypeVariables #-}
+{-# LANGUAGE ScopedTypeVariables, NoOverloadedStrings #-}
 {-# OPTIONS_GHC -Wno-overlapping-patterns #-}
 -- | A minimal test harness for workbook exercises.
 --
@@ -23,16 +23,19 @@ module Workbook.Check
   , runChecks
   , check
   , checkIO
+  , checkIOMsg
   , eq
   , approx
   , prop
   , (~=)
   , named
+  , sourceFile
+  , definitionTokens
   , module Test.QuickCheck
   ) where
 
 import Control.Exception
-import Data.Char (ord)
+import Data.Char (isAlphaNum, isSpace, ord)
 import Data.List (isInfixOf, isPrefixOf)
 import Numeric (showHex)
 import System.IO
@@ -57,6 +60,83 @@ checkIO :: String -> IO Bool -> Check
 checkIO name io = Check name $ do
   b <- io
   pure (if b then Pass else Fail "evaluated to False")
+
+-- | Like 'checkIO', but explains a failure: @Nothing@ passes, @Just why@ fails
+-- with @why@ as the message (e.g. the console session, see "Workbook.Console").
+checkIOMsg :: String -> IO (Maybe String) -> Check
+checkIOMsg name io = Check name $ maybe Pass Fail <$> io
+
+-- | The text of one of the student's files, by its path in the exercise (e.g.
+-- @"BlackJack.hs"@). For checks of how something is written, with
+-- 'definitionTokens'.
+sourceFile :: FilePath -> IO String
+sourceFile path = do
+  r <- try (readFile' ("/tmp/work/" ++ path))
+  case r of
+    Right text -> pure text
+    Left (_ :: IOException) -> readFile' path -- outside the workbook: the current directory
+
+-- | @definitionTokens name source@: the tokens of the top-level definition of
+-- @name@ in a Haskell source text, its equations with their @where@ parts but
+-- not its type signature. Comments, string and character literals are left
+-- out, so @"do" \`elem\` definitionTokens "f" src@ asks whether @f@ is written
+-- with @do@. Operators are tokens too (@">>="@).
+definitionTokens :: String -> String -> [String]
+definitionTokens name = concatMap lexLine . definitionLines . lines . uncomment
+  where
+    definitionLines ls = case break starts ls of
+      ([], []) -> []
+      (_, []) -> []
+      (_, l : rest) -> let (body, more) = span indented rest in l : body ++ definitionLines more
+    starts l = case lexLine l of
+      t : t2 : _ -> t == name && t2 /= "::" && t2 /= ","
+      [t] -> t == name
+      [] -> False
+    indented l = all isSpace l || take 1 l == " " || take 1 l == "\t"
+    lexLine l = case l of
+      [] -> []
+      c : cs
+        | isSpace c -> lexLine cs
+        | isIdent c -> let (t, rest) = span isIdent l in t : lexLine rest
+        | isSym c -> let (t, rest) = span isSym l in t : lexLine rest
+        | otherwise -> [c] : lexLine cs
+    isIdent c = isAlphaNum c || c == '_' || c == '\''
+    isSym c = c `elem` "!#$%&*+./<=>?@\\^|-~:"
+
+-- | Blanks out comments, string literals and character literals, keeping the
+-- lines as they are.
+uncomment :: String -> String
+uncomment = go Nothing
+  where
+    go :: Maybe Char -> String -> String
+    go _ [] = []
+    go _ ('{' : '-' : s) = block (1 :: Int) s
+    go p ('-' : '-' : s)
+      | not (maybe False isSym p) && all (== '-') (takeWhile (not . isSpace) (takeWhile isSym' s)) =
+          let (_, rest) = break (== '\n') s in go Nothing rest
+    go _ ('"' : s) = ' ' : str s
+    go p ('\'' : s)
+      | not (maybe False isWord p), Just rest <- charLit s = ' ' : go Nothing rest
+    go _ (c : s) = c : go (Just c) s
+    block _ [] = []
+    block n ('-' : '}' : s) = if n == 1 then ' ' : go Nothing s else block (n - 1) s
+    block n ('{' : '-' : s) = block (n + 1) s
+    block n (c : s) = (if c == '\n' then '\n' else ' ') : block n s
+    str [] = []
+    str ('\\' : _ : s) = str s
+    str ('"' : s) = ' ' : go Nothing s
+    str ('\n' : s) = '\n' : go Nothing s
+    str (_ : s) = str s
+    -- 'x', '\n', '\'' and the like; Nothing for a prime in a name.
+    charLit ('\\' : '\'' : '\'' : rest) = Just rest
+    charLit ('\\' : s) = case break (== '\'') s of
+      (e, _ : rest) | length e <= 6 -> Just rest
+      _ -> Nothing
+    charLit (_ : '\'' : rest) = Just rest
+    charLit _ = Nothing
+    isWord c = isAlphaNum c || c == '_' || c == '\''
+    isSym c = c `elem` "!#$%&*+./<=>?@\\^|~:"
+    isSym' c = c `elem` "!#$%&*+./<=>?@\\^|-~:"
 
 -- | @eq name actual expected@ compares with '=='.
 eq :: (Eq a, Show a) => String -> a -> a -> Check

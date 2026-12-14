@@ -1,11 +1,11 @@
 // Reads a course (workbook.yml, chapter.yml files) and compiles the chosen chapters into the data the app reads.
-// Formats: format/chapter-yml.md and format/typst.md.
+// Formats: format/chapter-yml.md, format/threads.md and format/typst.md.
 
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
-import type { Chapter, ChapterRef, Code, Course, Item, ItemRef, ItemText, Language } from '../types.ts';
+import type { Chapter, ChapterRef, Code, Course, Item, ItemRef, ItemText, Language, ThreadRef } from '../types.ts';
 import { fromBibtex, type Work } from './bib.ts';
 import { splitTemplate, TemplateError } from './code.ts';
 import { checkTree } from './sldcheck.ts';
@@ -93,6 +93,8 @@ export async function buildContent(root: string, o: { chapters?: string[]; evalu
     }
   }
 
+  const threads = readThreads(root, wb, targets, err, warn);
+
   // ── references ──
   let works: Work[] = [];
   if (fs.existsSync(path.join(root, 'references.bib'))) {
@@ -149,7 +151,7 @@ export async function buildContent(root: string, o: { chapters?: string[]; evalu
         continue;
       }
       const id = it.head;
-      if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id)) err(ch.file, `id "${id}": lowercase letters, digits and hyphens only`);
+      if (!ID.test(id)) err(ch.file, `id "${id}": lowercase letters, digits and hyphens only`);
       if (it.kind !== 'checklist' && !title) err(ch.file, `${it.kind} "${id}" has no title`);
       const textFile = rel(str(it.fields['text']) || `${id}.typ`);
       if (it.kind === 'exercise') {
@@ -200,6 +202,7 @@ export async function buildContent(root: string, o: { chapters?: string[]; evalu
         return raw ? [chapterRef(raw)] : [];
       }),
     })),
+    threads,
     runtimes: [...new Set(chapters.flatMap((c) => c.items.flatMap((i) => (i.kind === 'exercise' && i.code ? [i.code.language] : []))))],
   };
   course.version = crypto.createHash('sha1').update(JSON.stringify([course, chapters, typstCss])).digest('hex').slice(0, 12);
@@ -268,6 +271,51 @@ function readChapter(root: string, id: string, err: (file: string, message: stri
     shared.set(name, { files, support: isObj(g) && Array.isArray(g['support']) ? g['support'].map(str).filter(Boolean) : [] });
   }
   return { id, shared, dir: path.join(root, 'chapters', id), file, title: str(y['title']), summary: str(y['summary']), intro: str(y['intro']) || null, scratch: LANGUAGES[scratch] ?? null, items };
+}
+
+const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+/** The threads `workbook.yml` lists, from `threads/<id>.yml`; their steps must be items of the course. */
+function readThreads(
+  root: string,
+  wb: Obj,
+  targets: Map<string, XrefTarget & { chapter: string }>,
+  err: (file: string, message: string, line?: number) => void,
+  warn: (file: string, message: string) => void,
+): ThreadRef[] {
+  const raw = wb['threads'];
+  if (raw !== undefined && !Array.isArray(raw)) err('workbook.yml', '"threads" must be a list of thread ids');
+  const ids = Array.isArray(raw) ? raw.map(str) : [];
+  const out: ThreadRef[] = [];
+  for (const id of ids) {
+    if (!ID.test(id)) err('workbook.yml', `thread id "${id}": lowercase letters, digits and hyphens only`);
+    if (out.some((t) => t.id === id)) {
+      err('workbook.yml', `thread "${id}" is listed twice`);
+      continue;
+    }
+    const file = path.posix.join('threads', `${id}.yml`);
+    const y = readYaml(root, file, err);
+    if (!Object.keys(y).length) continue;
+    const title = str(y['title']);
+    if (!title) err(file, 'missing "title"');
+    const steps: ThreadRef['steps'] = [];
+    if (!Array.isArray(y['steps']) || !y['steps'].length) err(file, '"steps" must be a list of item ids');
+    for (const s of Array.isArray(y['steps']) ? y['steps'] : []) {
+      const step = str(s);
+      const target = targets.get(step);
+      if (!step) err(file, 'a step that is not an item id');
+      else if (!target) err(file, `step "${step}": there is no lesson, exercise or checklist with this id`);
+      else if (steps.some((x) => x.id === step)) err(file, `step "${step}" is listed twice`);
+      else steps.push({ id: step, chapter: target.chapter, titleHtml: target.titleHtml });
+    }
+    out.push({ id, title, titleHtml: titleHtml(title), summary: str(y['summary']), steps });
+  }
+  // A thread file nobody lists is likely a forgotten one.
+  const dir = path.join(root, 'threads');
+  if (fs.existsSync(dir))
+    for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.yml')).sort())
+      if (!ids.includes(f.slice(0, -4))) warn(path.posix.join('threads', f), 'not listed under "threads" in workbook.yml, so not built');
+  return out;
 }
 
 interface CodeContext {

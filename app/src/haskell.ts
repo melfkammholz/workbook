@@ -74,7 +74,7 @@ const startUnless = (signal?: AbortSignal): Promise<HaskellRuntime | null> =>
 /** What the REPL has loaded now; null after anything else was loaded. */
 let replLoaded: { key: string; result: ReplLoad } | null = null;
 let runtime: Promise<HaskellRuntime> | null = null;
-let checkLib: Promise<string> | null = null;
+const libFiles = new Map<string, Promise<string>>();
 
 /** Starts Haskell if it is not running yet. */
 export function start(): Promise<HaskellRuntime> {
@@ -104,11 +104,32 @@ export function start(): Promise<HaskellRuntime> {
   return runtime;
 }
 
-const libText = () =>
-  (checkLib ??= fetch(new URL('lib/Workbook/Check.hs', BASE)).then((r) => {
-    if (!r.ok) throw new Error('Workbook/Check.hs not found');
-    return r.text();
-  }));
+/** A file of the test library (`assets/haskell`), fetched once. */
+const libText = (file: string) => {
+  let text = libFiles.get(file);
+  if (!text) {
+    text = fetch(new URL(`lib/${file}`, BASE)).then((r) => {
+      if (!r.ok) throw new Error(`${file} not found`);
+      return r.text();
+    });
+    text.catch(() => libFiles.delete(file));
+    libFiles.set(file, text);
+  }
+  return text;
+};
+
+/**
+ * A check that imports Workbook.Console tests console IO: it gets the module, and in place of base's Prelude and
+ * System.IO test-only ones whose console functions it can script. Only in test runs, so the student's code is plain
+ * IO code that never sees them.
+ */
+const usesConsole = (check: string) => /^import\s+(qualified\s+)?Workbook\.Console\b/m.test(check);
+const CONSOLE_LIB: Record<string, string> = {
+  'Workbook/Console.hs': 'Workbook/Console.hs',
+  'Prelude.hs': 'Workbook/Shadow/Prelude.hs',
+  'System/IO.hs': 'Workbook/Shadow/System/IO.hs',
+  'Control/Concurrent.hs': 'Workbook/Shadow/Control/Concurrent.hs',
+};
 
 const ARGS = ['-v0', '-ferror-spans', '-fdiagnostics-color=never', '-Wno-x-partial'];
 const CHECK_MAIN = 'CheckMain.hs';
@@ -153,7 +174,8 @@ async function testRun(code: Code, files: Record<string, string>, signal?: Abort
   const rt = await startUnless(signal);
   if (!rt) return stoppedRun();
   replLoaded = null;
-  const all: Record<string, string> = { 'Workbook/Check.hs': await libText(), [CHECK_MAIN]: code.check!.text };
+  const all: Record<string, string> = { 'Workbook/Check.hs': await libText('Workbook/Check.hs'), [CHECK_MAIN]: code.check!.text };
+  if (usesConsole(code.check!.text)) for (const [at, file] of Object.entries(CONSOLE_LIB)) all[at] = await libText(file);
   for (const s of code.support) all[s.path] = s.text;
   Object.assign(all, files);
   if (signal?.aborted) return stoppedRun();

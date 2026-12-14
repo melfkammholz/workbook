@@ -1,21 +1,25 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import type { Chapter, ChapterRef, Course, Item, ItemRef } from '../../src/types.ts';
+import type { Chapter, ChapterRef, Course, Item, ItemRef, ThreadRef } from '../../src/types.ts';
 import { allChapters, chapterOf, loadChapter } from './data.ts';
 import { I18n, STRINGS, useLang, useT, type Lang } from './i18n.ts';
 import { ChecklistBody } from './pages/ChecklistPage.tsx';
 import { ExerciseBody } from './pages/ExercisePage.tsx';
 import { href, useRoute } from './router.ts';
 import { ProgressSection, UpdateNotice } from './Progress.tsx';
-import { useStoreVersion } from './store.ts';
+import { getItem, useStoreVersion } from './store.ts';
 import { setTheme, useTheme } from './theme.ts';
 import { Icon } from './icons.tsx';
-import { CourseContext, doneCount, Html, ItemList, LevelMark, StatusMenu, TextStyle } from './ui.tsx';
+import { CourseContext, doneCount, Html, ItemList, LevelMark, StatusMenu, StepList, TextStyle } from './ui.tsx';
 
 export function App({ course, lang: initial }: { course: Course; lang: Lang }) {
   const [lang, setLang] = useState(initial);
   const route = useRoute();
   const chapterId = route.page === 'chapter' ? route.id : route.page === 'item' ? chapterOf(course, route.id) : undefined;
   const chapter = chapterId ? allChapters(course).find((c) => c.id === chapterId) : undefined;
+  // The thread the page belongs to: its own, or the one an item was reached through, if the item is a step of it.
+  const threadId = route.page === 'thread' ? route.id : route.page === 'item' ? route.via : undefined;
+  const itemId = route.page === 'item' ? route.id : undefined;
+  const thread = course.threads.find((t) => t.id === threadId && (!itemId || t.steps.some((s) => s.id === itemId)));
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -35,11 +39,12 @@ export function App({ course, lang: initial }: { course: Course; lang: Lang }) {
       <CourseContext.Provider value={course}>
       {/* A workbench: one bar that never changes, the rail and the sheets on a desk below it. */}
       <div className={`frame${route.page === 'item' ? ' frame-item' : ''}`}>
-        <Bar course={course} chapter={chapter} item={route.page === 'item' && chapter?.built ? route.id : undefined} />
-        <Rail course={course} chapter={chapter} current={route.page === 'item' ? route.id : undefined} />
+        <Bar course={course} chapter={chapter} thread={thread} item={route.page === 'item' && chapter?.built ? route.id : undefined} />
+        <Rail course={course} chapter={chapter} thread={thread} current={route.page === 'item' ? route.id : undefined} />
         <main className="desk" id="main">
           {route.page === 'home' && <HomePage course={course} />}
           {route.page === 'chapter' && (chapter ? <ChapterPage course={course} chapter={chapter} /> : <NotFound />)}
+          {route.page === 'thread' && (thread ? <ThreadPage course={course} thread={thread} /> : <NotFound />)}
           {route.page === 'item' && (chapter ? <ItemPage key={route.id} course={course} chapterId={chapter.id} id={route.id} /> : <NotFound />)}
         </main>
       </div>
@@ -49,12 +54,16 @@ export function App({ course, lang: initial }: { course: Course; lang: Lang }) {
   );
 }
 
-/** The bar on top of every page: where you are, and on an item page its status and the way on. */
-function Bar({ course, chapter, item }: { course: Course; chapter?: ChapterRef; item?: string }) {
+/** The bar on top of every page: where you are, and on an item page its status and the way on: through the thread the
+ *  item was reached through, else through its chapter. */
+function Bar({ course, chapter, thread, item }: { course: Course; chapter?: ChapterRef; thread?: ThreadRef; item?: string }) {
   const t = useT();
   const { lang, setLang } = useLang();
   const theme = useTheme();
-  const items = (chapter?.items ?? []).filter((i): i is Exclude<ItemRef, { kind: 'section' }> => i.kind !== 'section');
+  const built = new Set(allChapters(course).filter((c) => c.built).map((c) => c.id));
+  const items: { id: string; titleHtml: string }[] = thread
+    ? thread.steps.filter((s) => built.has(s.chapter))
+    : (chapter?.items ?? []).filter((i): i is Exclude<ItemRef, { kind: 'section' }> => i.kind !== 'section');
   const at = item ? items.findIndex((i) => i.id === item) : -1;
   const step = (i: number) => {
     const it = items[i];
@@ -66,22 +75,33 @@ function Bar({ course, chapter, item }: { course: Course; chapter?: ChapterRef; 
         <a className="bar-course" href={href.home()}>
           {course.title}
         </a>
-        {chapter && (
+        {thread ? (
           <>
             <span className="sep" aria-hidden="true">
               /
             </span>
-            <a className="bar-chapter" href={href.chapter(chapter.id)}>
-              {chapter.title}
+            <a className="bar-chapter bar-thread" href={href.thread(thread.id)}>
+              {thread.title}
             </a>
           </>
+        ) : (
+          chapter && (
+            <>
+              <span className="sep" aria-hidden="true">
+                /
+              </span>
+              <a className="bar-chapter" href={href.chapter(chapter.id)}>
+                {chapter.title}
+              </a>
+            </>
+          )
         )}
       </nav>
       <div className="bar-tools">
         {at >= 0 && (
           <>
             <StatusMenu id={item!} />
-            <Pager prev={step(at - 1)} next={step(at + 1)} at={at + 1} of={items.length} />
+            <Pager prev={step(at - 1)} next={step(at + 1)} at={at + 1} of={items.length} via={thread?.id} />
           </>
         )}
         <span className="bar-settings">
@@ -105,8 +125,20 @@ function Bar({ course, chapter, item }: { course: Course; chapter?: ChapterRef; 
 
 const plain = (html: string) => new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '';
 
-function Rail({ course, chapter, current }: { course: Course; chapter?: ChapterRef; current?: string }) {
+function Rail({ course, chapter, thread, current }: { course: Course; chapter?: ChapterRef; thread?: ThreadRef; current?: string }) {
   const t = useT();
+  if (thread)
+    return (
+      <nav className="rail rail-thread" aria-label={t.threadNav}>
+        <a className="rail-back" href={href.home()}>
+          {t.threads}
+        </a>
+        <a className={`rail-chapter${current ? '' : ' current'}`} href={href.thread(thread.id)} aria-current={current ? undefined : 'page'}>
+          <Html as="span" className="" html={thread.titleHtml} />
+        </a>
+        <StepList course={course} thread={thread} current={current} />
+      </nav>
+    );
   return (
     <nav className="rail" aria-label={t.chapters}>
       {chapter ? (
@@ -120,7 +152,10 @@ function Rail({ course, chapter, current }: { course: Course; chapter?: ChapterR
           <ItemList chapter={chapter} current={current} />
         </>
       ) : (
-        <ChapterLinks course={course} />
+        <>
+          <ChapterLinks course={course} />
+          {course.threads.length > 0 && <ThreadLinks course={course} />}
+        </>
       )}
     </nav>
   );
@@ -179,7 +214,70 @@ function HomePage({ course }: { course: Course }) {
       <div className="home-chapters">
         <ChapterLinks course={course} detailed />
       </div>
+      {course.threads.length > 0 && (
+        <div className="home-threads">
+          <ThreadLinks course={course} detailed />
+        </div>
+      )}
       <ProgressSection course={course} />
+    </article>
+  );
+}
+
+/** The threads, laid out as a part: on the home page each with how far the student is, in the rail as plain links. */
+function ThreadLinks({ course, detailed = false }: { course: Course; detailed?: boolean }) {
+  const t = useT();
+  useStoreVersion();
+  return (
+    <section className="part threads">
+      <h2 className="part-title">{t.threads}</h2>
+      {detailed && <p className="part-summary">{t.threadsLede}</p>}
+      <ol className="chapter-list">
+        {course.threads.map((th) => {
+          const [done, of] = doneCount(th);
+          return (
+            <li key={th.id}>
+              <a href={href.thread(th.id)}>
+                <Html as="span" className="chapter-name" html={th.titleHtml} />
+                {detailed && <span className="chapter-progress">{t.itemsDone(done, of)}</span>}
+              </a>
+              {detailed && th.summary && <p className="chapter-summary">{th.summary}</p>}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+function ThreadPage({ course, thread }: { course: Course; thread: ThreadRef }) {
+  const t = useT();
+  useStoreVersion();
+  useEffect(() => {
+    document.title = `${thread.title} – ${course.title}`;
+  }, [thread, course]);
+  const built = new Set(allChapters(course).filter((c) => c.built).map((c) => c.id));
+  const open = thread.steps.filter((s) => built.has(s.chapter));
+  const [done, of] = doneCount(thread);
+  // The way on: the first open step not done yet, else the first.
+  const next = open.find((s) => getItem(s.id).status !== 'done') ?? open[0];
+  return (
+    <article className="sheet page thread">
+      <h1>
+        <Html as="span" className="" html={thread.titleHtml} />
+      </h1>
+      {thread.summary && <p className="lede">{thread.summary}</p>}
+      <p className="thread-facts">
+        {t.itemsDone(done, of)}
+      </p>
+      <StepList course={course} thread={thread} detailed />
+      {next && (
+        <p>
+          <a className="button primary" href={href.item(next.id, thread.id)}>
+            {done > 0 && done < of ? t.continueThread : t.next}
+          </a>
+        </p>
+      )}
     </article>
   );
 }
@@ -312,14 +410,14 @@ function ReadingSheet({ title, children }: { title: ReactNode; children: ReactNo
   );
 }
 
-/** Previous and next item of the chapter, and where this one is. */
-function Pager({ prev, next, at, of }: { prev?: { id: string; title: string }; next?: { id: string; title: string }; at: number; of: number }) {
+/** Previous and next item of the chapter or thread, and where this one is. */
+function Pager({ prev, next, at, of, via }: { prev?: { id: string; title: string }; next?: { id: string; title: string }; at: number; of: number; via?: string }) {
   const t = useT();
   const step = (to: { id: string; title: string } | undefined, dir: 'prev' | 'next') => {
     const label = `${dir === 'prev' ? t.previous : t.next}: ${to?.title ?? ''}`;
     const icon = <Icon name={dir === 'prev' ? 'left' : 'right'} />;
     return to ? (
-      <a className="pager-step" href={href.item(to.id)} rel={dir} aria-label={label} title={label}>
+      <a className="pager-step" href={href.item(to.id, via)} rel={dir} aria-label={label} title={label}>
         {icon}
       </a>
     ) : (
@@ -329,7 +427,7 @@ function Pager({ prev, next, at, of }: { prev?: { id: string; title: string }; n
     );
   };
   return (
-    <nav className="pager" aria-label={t.chapterNav}>
+    <nav className="pager" aria-label={via ? t.threadNav : t.chapterNav}>
       {step(prev, 'prev')}
       <span className="pager-at">{t.position(at, of)}</span>
       {step(next, 'next')}

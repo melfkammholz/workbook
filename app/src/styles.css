@@ -389,6 +389,34 @@ h1 {
   font-size: 0.92rem;
 }
 
+/* Threads on the home page: laid out as the chapters are. */
+.home-threads {
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--rule);
+}
+.home-threads .part-title {
+  font-size: 1.25rem;
+  color: var(--ink);
+}
+.home-threads .chapter-list li {
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+.home-threads .chapter-list a {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: baseline;
+}
+.home-threads .chapter-name {
+  font-weight: 600;
+}
+.thread-facts {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
 .item-list {
   list-style: none;
   margin: 0;
@@ -456,6 +484,26 @@ h1 {
 }
 .item-empty {
   color: var(--muted);
+}
+/* A step of a thread in a chapter not in this build. */
+.item-missing > span {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.3rem 0;
+  color: var(--muted);
+  opacity: 0.75;
+  line-height: 1.35;
+}
+.rail .item-missing > span {
+  padding: 0.22rem 0.5rem;
+  color: var(--desk-muted);
+}
+.item-list.detailed li.item-missing {
+  border-bottom: 1px solid var(--rule);
+}
+.item-list.detailed .item-missing > span {
+  padding: 0.65rem 0.25rem;
 }
 
 .item-list.detailed {
@@ -1530,42 +1578,75 @@ h1 code,
   font-size: inherit;
 }
 
-/* Typst tables: horizontal rules only, a header row from table.header, cells aligned at the top. */
+/* Typst tables, set like the code blocks: a rounded panel on the page, table.header a tinted band, faint rules
+   between rows. The table is as wide as its columns; a wider one scrolls, and a shadow shows on the side that hides
+   more (the covers scroll with the content, the shadows stay with the box). */
 .text table {
+  --table-bg: var(--surface);
+  --table-shade: rgb(60 45 30 / 0.16);
   display: block;
+  width: fit-content;
   max-width: 100%;
   overflow-x: auto;
-  border-collapse: collapse;
-  margin: 1em 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin: 1.2em 0;
+  border: 1px solid var(--rule-strong);
+  border-radius: 8px;
   font-size: 0.95em;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  background:
+    linear-gradient(to right, var(--table-bg) 40%, transparent) left / 1.5rem 100% no-repeat local,
+    linear-gradient(to left, var(--table-bg) 40%, transparent) right / 1.5rem 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, var(--table-shade), transparent) left / 0.6rem 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, var(--table-shade), transparent) right / 0.6rem 100% no-repeat scroll,
+    var(--table-bg);
+}
+[data-theme='dark'] .text table {
+  --table-shade: rgb(0 0 0 / 0.55);
+}
+/* #align(center)[#table(…)] */
+.text [style*='text-align: center'] > table {
+  margin-inline: auto;
 }
 .text th,
 .text td {
   text-align: left;
   vertical-align: top;
-  padding: 0.45em 1.1em 0.45em 0;
-  border-bottom: 1px solid var(--rule);
+  padding: 0.42em 1em;
 }
-.text th:last-child,
-.text td:last-child {
-  padding-right: 0;
+.text tr + tr > td {
+  border-top: 1px solid var(--rule);
 }
-.text th {
-  font-weight: 600;
-  border-bottom: 1.5px solid var(--rule-strong);
+.text thead th {
+  vertical-align: bottom;
+  font-weight: 620;
+  color: var(--ink);
+  background: var(--code-bg);
+  border-bottom: 1px solid var(--rule-strong);
 }
-.text tr:last-child td {
-  border-bottom: none;
-}
-.text td :not(pre) > code,
-.text th :not(pre) > code,
-.text td > code,
-.text th > code {
+/* Code in a cell is set in its colours without the chip, so a column starts in one line whether code or text comes
+   first; the panel already sets the table off from the text. */
+.text td code,
+.text th code {
+  background: none;
+  padding: 0;
   white-space: nowrap;
 }
 .text td pre {
   margin: 0;
   padding: 0.4rem 0.6rem;
+}
+/* On a phone a wide table scrolls rather than squeezes: without a floor, the column cut off at the edge narrows to
+   its longest word and its rows grow many lines tall. Cells holding a lone formula (k, n) stay as narrow as it. */
+@media (max-width: 640px) {
+  .text :is(td, th) {
+    min-width: 10em;
+  }
+  .text :is(td, th):has(> math:only-child) {
+    min-width: 0;
+  }
 }
 
 /* Code side by side in a Typst grid: the cell's gap spaces the blocks, not their margins. */

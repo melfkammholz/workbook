@@ -209,8 +209,10 @@ function Machine({ plan, given }: { plan: FoldPlan; given: boolean }) {
   const active = drag.selected !== null || drag.dragging;
 
   return (
-    <Frame>
-      <StepBar at={step} count={3} label={t.steps[step]} labels={t.steps} onGo={go} canNext={done} extra={forMe ? <Reveal label={forMe} onClick={doForMe} /> : null} />
+    <Frame head={<StepBar at={step} count={3} onGo={go} canNext={done} extra={forMe ? <Reveal label={forMe} onClick={doForMe} /> : null} />}>
+      <p className="w-step-label" aria-live="polite">
+        <Message text={t.steps[step]!} />
+      </p>
 
       <Declaration plan={plan} />
 

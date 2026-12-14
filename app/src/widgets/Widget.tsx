@@ -13,7 +13,7 @@ import { FoldSignature } from './FoldSignature.tsx';
 import { FoldSteps } from './FoldSteps.tsx';
 import { FoldTree } from './FoldTree.tsx';
 import type { Part, WidgetHost } from './host.ts';
-import { Choice, cx, Frame, Message, Pager, Row, shake } from './kit.tsx';
+import { Choice, cx, Frame, Message, Row, shake } from './kit.tsx';
 import { Practice } from './Practice.tsx';
 import { useW } from './strings.ts';
 
@@ -188,24 +188,27 @@ export function Remark({ html }: { html: string }) {
 
 // ───────────────────────── steps ─────────────────────────
 
-/** One step at a time, paged in the title line. */
+/** The steps of a derivation, all in view at once: numbered on the widget's line, which runs down beside them. */
 function Steps({ parts }: { parts: Part[] }) {
   const t = useW();
-  const [at, setAt] = useState(0);
   if (!parts.length) return null;
   return (
-    <Frame role="derive" title={t.titles.steps} head={<Pager at={at} count={parts.length} onGo={setAt} />}>
-      {/* Every step stays in the page, so what it says can be searched and is read in one piece. */}
-      {parts.map((p, i) => (
-        <div key={i} hidden={i !== at} className="w-settle w-step">
-          {p.attrs['label'] ? (
-            <p className="w-step-label">
-              <Message text={p.attrs['label']} />
-            </p>
-          ) : null}
-          <Html html={p.html} />
-        </div>
-      ))}
+    <Frame role="derive" title={t.titles.steps}>
+      <ol className="w-steps">
+        {parts.map((p, i) => (
+          <li key={i} className="w-step">
+            <span className="w-step-n" aria-hidden="true">
+              {i + 1}
+            </span>
+            {p.attrs['label'] ? (
+              <p className="w-step-label">
+                <Message text={p.attrs['label']} />
+              </p>
+            ) : null}
+            <Html html={p.html} />
+          </li>
+        ))}
+      </ol>
     </Frame>
   );
 }

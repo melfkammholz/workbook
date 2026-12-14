@@ -36,12 +36,10 @@ await open('falten-ohne-rekursion');
 let m = await mounted();
 ok(m.length === 14 && m.every(([, on]) => on), `falten-ohne-rekursion: all ${m.length} widgets mounted (${m.filter(([, on]) => !on).map(([k]) => k).join(', ') || 'none static'})`);
 
-// steps: forward shows the next step.
+// steps: every step in view at once, numbered, with no pager.
 const steps = widget('steps');
-const before = await text(steps.locator('.w-settle:not([hidden])'));
-await steps.locator('button[aria-label="Weiter"]').click();
-const after = await text(steps.locator('.w-settle:not([hidden])'));
-ok(before !== after && (await text(steps.locator('.w-pager'))).startsWith('Schritt 2 von 4'), 'steps: forward shows step 2');
+const shown = await steps.locator('.w-step').evaluateAll((ls) => ls.map((l) => [l.querySelector('.w-step-n')?.textContent, l.checkVisibility()]));
+ok(shown.length === 4 && shown.every(([n, on], i) => n === String(i + 1) && on) && !(await steps.locator('.w-pager').count()), `steps: all ${shown.length} steps shown, numbered, no pager`);
 
 // fold-explorer: results from the build, for every choice.
 const ex = widget('fold-explorer');
@@ -69,7 +67,7 @@ ok((await quiz.locator('.w-answer.right').count()) === 1 && (await quiz.locator(
 
 // fold-signature (Either): place pieces by clicking, get told off for a wrong one, let it do the rest.
 const sig = widget('fold-signature', 1);
-const forward = sig.locator('.w-stepbar button[aria-label="Weiter"]');
+const forward = sig.locator('.w-pager button[aria-label="Weiter"]');
 ok(await forward.isDisabled(), 'fold-signature: step 2 locked until step 1 is done');
 await sig.locator('.w-piece', { hasText: /^a$/ }).click();
 await sig.locator('button[aria-label="Left: Feld 1"]').click();
@@ -130,7 +128,7 @@ ok(said.includes('Fertig') && said.includes('= 10'), `fold-steps: plays to the e
 // fold-steps on a tree: simplifying first, then the node names.
 const fs2 = widget('fold-steps', 1);
 await fs2.locator('.w-choice button', { hasText: 'Knotennamen' }).click();
-const fwd = fs2.locator('.w-stepbar button[aria-label="Weiter"]');
+const fwd = fs2.locator('.w-pager button[aria-label="Weiter"]');
 while (await fwd.count()) await fwd.click();
 const end = await text(fs2.locator('.w-explain'));
 ok(end.includes('["x","y"]'), `fold-steps: node names → ${end}`);
@@ -139,7 +137,7 @@ await fs2.screenshot({ path: `${shots}/ch06-fold-steps.png` });
 
 // "Erstes Element" never needs the rest of the list: drawn faint, and the last step says so.
 await fs.locator('.w-choice button', { hasText: 'Erstes Element' }).click();
-const fwd1 = fs.locator('.w-stepbar button[aria-label="Weiter"]');
+const fwd1 = fs.locator('.w-pager button[aria-label="Weiter"]');
 while (await fwd1.count()) await fwd1.click();
 ok((await text(fs.locator('.w-explain'))).includes('= 3'), `fold-steps: first element → ${await text(fs.locator('.w-explain'))}`);
 ok((await fs.locator('.w-node-dim').count()) > 0 && (await fs.locator('text=Die blassen Teile').count()) === 1, 'fold-steps: unneeded parts faint, and said so');

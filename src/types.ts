@@ -1,4 +1,4 @@
-// The data the build writes and the app reads: `data/course.json` and `data/chapters/<id>.json`.
+// The data the build writes and the app reads: `data/course.json` (with the threads) and `data/chapters/<id>.json`.
 
 /** A text compiled from Typst, with the marked parts split out (see format/typst.md). */
 export interface ItemText {
@@ -103,6 +103,18 @@ export interface Course {
   language: string;
   landing: ItemText | null;
   parts: { title: string; summary: string; chapters: ChapterRef[] }[];
+  /** Paths through items of several chapters, in the order `workbook.yml` lists them (see format/threads.md). */
+  threads: ThreadRef[];
   /** Which runtimes the built chapters need, so the app knows what it can offer. */
   runtimes: Language[];
+}
+
+/** A thread: a path through items, across chapters. */
+export interface ThreadRef {
+  id: string;
+  title: string;
+  titleHtml: string;
+  summary: string;
+  /** Its items in order, each with its chapter; an item of a chapter not in this build is listed but not linked. */
+  steps: { id: string; chapter: string; titleHtml: string }[];
 }

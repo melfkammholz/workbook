@@ -275,7 +275,7 @@ function Steps({ plan, cfg, root, results }: { plan: FoldPlan; cfg: StepsConfig;
       <StepBar
         at={k}
         count={steps.length}
-        label={k === 0 ? t.rowValue : k === 1 ? t.rowReplaced : k === 2 ? t.rowInserted : undefined}
+        label={k === 0 ? t.rowValue : k === 1 ? t.rowReplaced : k === 2 ? t.rowInserted : ''}
         onGo={(i) => {
           setPlaying(false);
           setAt(i);

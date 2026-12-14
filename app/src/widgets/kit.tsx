@@ -134,7 +134,13 @@ export function Frame({
   const nested = useContext(Nested);
   const t = useW();
   const id = useId();
-  if (nested) return <div className={cx('w-frame', className)}>{children}</div>;
+  if (nested)
+    return (
+      <div className={cx('w-frame', className)}>
+        {head ? <div className="w-nested-head">{head}</div> : null}
+        {children}
+      </div>
+    );
   return (
     <Nested.Provider value>
       <section aria-labelledby={id} className={cx('w-thread', `w-role-${role}`)}>
@@ -150,22 +156,6 @@ export function Frame({
         <div className={cx('w-frame', className)}>{children}</div>
       </section>
     </Nested.Provider>
-  );
-}
-
-/** "‹ Step 2 of 5 ›", for the title line of a widget that shows one step at a time. */
-export function Pager({ at, count, onGo }: { at: number; count: number; onGo: (i: number) => void }) {
-  const t = useW();
-  return (
-    <div className="w-pager">
-      <button type="button" aria-label={t.back} title={t.back} disabled={at === 0} onClick={() => onGo(at - 1)}>
-        <Icon name="left" size={15} />
-      </button>
-      <span aria-live="polite">{t.stepOf(at + 1, count)}</span>
-      <button type="button" aria-label={t.next} title={t.next} disabled={at >= count - 1} onClick={() => onGo(at + 1)}>
-        <Icon name="right" size={15} />
-      </button>
-    </div>
   );
 }
 
@@ -201,12 +191,14 @@ export function Reveal({ label, onClick }: { label: string; onClick: () => void 
   );
 }
 
-/** Where one is in a sequence, with buttons back and forth. */
+/**
+ * Where one is in a sequence, with buttons back and forth: "‹ Step 2 of 5 ›", as the pager in a widget's title line.
+ * With `label`, the step's name stands before it (where the bar is in the body, not in the title line).
+ */
 export function StepBar({
   at,
   count,
   label,
-  labels,
   onGo,
   canNext = true,
   extra,
@@ -214,7 +206,6 @@ export function StepBar({
   at: number;
   count: number;
   label?: string | undefined;
-  labels?: (string | undefined)[];
   onGo: (i: number) => void;
   /** False while the step still has to be done. */
   canNext?: boolean;
@@ -222,45 +213,31 @@ export function StepBar({
   extra?: ReactNode;
 }) {
   const t = useW();
+  const pager = (
+    <div className="w-pager">
+      {extra}
+      <button type="button" aria-label={t.back} title={t.back} disabled={at === 0} onClick={() => onGo(at - 1)}>
+        <Icon name="left" size={15} />
+      </button>
+      <span aria-live="polite">{t.stepOf(at + 1, count)}</span>
+      {at < count - 1 ? (
+        <button type="button" aria-label={t.next} title={t.next} disabled={!canNext} onClick={() => onGo(at + 1)}>
+          <Icon name="right" size={15} />
+        </button>
+      ) : (
+        <button type="button" aria-label={t.again} title={t.again} onClick={() => onGo(0)}>
+          <Icon name="restart" size={14} />
+        </button>
+      )}
+    </div>
+  );
+  if (label === undefined) return pager;
   return (
     <div className="w-stepbar">
-      <div className="w-dots" role="group" aria-label={t.stepOf(at + 1, count)}>
-        {Array.from({ length: count }, (_, i) => (
-          <button
-            key={i}
-            type="button"
-            aria-label={labels?.[i]?.replace(/`/g, '') ?? t.stepOf(i + 1, count)}
-            aria-current={i === at ? 'step' : undefined}
-            title={labels?.[i]?.replace(/`/g, '')}
-            onClick={() => onGo(i)}
-            className={i === at ? 'now' : i < at ? 'past' : ''}
-          />
-        ))}
-      </div>
       <span className="w-stepbar-label" aria-live="polite">
-        {t.stepOf(at + 1, count)}
-        {label ? (
-          <b>
-            {' · '}
-            <Message text={label} />
-          </b>
-        ) : null}
+        <Message text={label} />
       </span>
-      <div className="w-stepbar-buttons">
-        {extra}
-        <button type="button" aria-label={t.back} title={t.back} disabled={at === 0} onClick={() => onGo(at - 1)} className="w-square">
-          <Icon name="left" size={17} />
-        </button>
-        {at < count - 1 ? (
-          <button type="button" aria-label={t.next} title={t.next} disabled={!canNext} onClick={() => onGo(at + 1)} className="w-square w-forward">
-            <Icon name="right" size={17} />
-          </button>
-        ) : (
-          <button type="button" aria-label={t.again} title={t.again} onClick={() => onGo(0)} className="w-square">
-            <Icon name="restart" size={15} />
-          </button>
-        )}
-      </div>
+      {pager}
     </div>
   );
 }
