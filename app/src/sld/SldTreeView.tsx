@@ -28,6 +28,11 @@ const MIN_SCALE = 0.15;
 const MAX_SCALE = 3;
 /** A tree that does not fit is shown at least this large, so that its text stays readable; the rest is a pan away. */
 const LEAST_FIT = 0.5;
+/** In a text, the picture is as high as its tree, up to this. */
+const MAX_HEIGHT = 640;
+/** A picture narrower than this has its tools above the tree, not beside its root. */
+const NARROW = 520;
+const TOOLS = 36;
 /** ↦ and ✂ are small in a code font: drawn in the sans font, this much larger. */
 const GLYPH_SCALE = 1.3;
 const GLYPH_FONT = 'system-ui, sans-serif';
@@ -38,7 +43,8 @@ const GLYPHS = /([↦✂])/;
 const NAME_SIZE = 11;
 const NAME_GAP = 6;
 
-const mono: CSSProperties = { fontFamily: 'var(--mono)', fontVariationSettings: 'var(--code)', fontSize: FONT_SIZE, whiteSpace: 'pre' };
+/** `geometricPrecision`: at every zoom the text is as wide as it was measured, so that it fills its box. */
+const mono: CSSProperties = { fontFamily: 'var(--mono)', fontVariationSettings: 'var(--code)', fontSize: FONT_SIZE, whiteSpace: 'pre', textRendering: 'geometricPrecision' };
 const mix = (color: string, pct: number, base = 'transparent') => `color-mix(in srgb, var(${color}) ${pct}%, ${base})`;
 
 interface Props {
@@ -55,6 +61,8 @@ interface Props {
   onSelectLine: (line: number) => void;
   /** A node or edge is pointed at or focused: the line it is written at, or null when that ends. */
   onHoverLine: (line: number | null) => void;
+  /** A picture in a text, without an editor: as high as its tree, all of its width in view, and the page scrolls past it. */
+  inText?: boolean;
 }
 
 interface View {
@@ -63,7 +71,7 @@ interface View {
   k: number;
 }
 
-export function SldTreeView({ tree, stale, problems, cursorLine, source, onSelectLine, onHoverLine }: Props) {
+export function SldTreeView({ tree, stale, problems, cursorLine, source, onSelectLine, onHoverLine, inText = false }: Props) {
   const t = useT();
   const host = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
@@ -110,8 +118,11 @@ export function SldTreeView({ tree, stale, problems, cursorLine, source, onSelec
   const layout = useMemo(() => {
     if (!tree || !measure || (!tree.tree && tree.negations.length === 0)) return null;
     const metrics: SldMetrics = { measure, nameWidth: (name) => (measure(`@${name}`) * NAME_SIZE) / FONT_SIZE + NAME_GAP, lineHeight: LINE, padX: PAD_X, padY: PAD_Y, gapX: 26, minGapY: 60, labelPad: LABEL_PAD, maxChars: 46, labelChars: 32 };
-    return layoutSld(tree, metrics);
-  }, [tree, measure]);
+    const wide = layoutSld(tree, metrics);
+    // In a text, a tree too wide for the page has its goals and substitutions broken earlier, so that it shrinks less.
+    return inText && wide.width > size.w - 2 * MARGIN ? layoutSld(tree, { ...metrics, maxChars: 26, labelChars: 22 }) : wide;
+  }, [tree, measure, inText, size.w]);
+  const top = MARGIN + (inText && size.w < NARROW ? TOOLS : 0);
 
   const fit = useCallback(() => {
     if (!layout || size.w === 0 || size.h === 0) return;
@@ -121,10 +132,16 @@ export function SldTreeView({ tree, stale, problems, cursorLine, source, onSelec
   /** At its real size, so that the text reads as in the editor: all of it if it fits, otherwise its root at the top centre. */
   const start = useCallback(() => {
     if (!layout || size.w === 0 || size.h === 0) return;
-    if (layout.width <= size.w - 2 * MARGIN) return setView({ k: 1, x: (size.w - layout.width) / 2, y: MARGIN });
+    if (inText && size.w < layout.width + 2 * MARGIN) {
+      const k = widthScale(layout.width, size.w);
+      const root = layout.boxes[0]!;
+      const fits = layout.width * k <= size.w - 2 * MARGIN + 1;
+      return setView({ k, x: fits ? (size.w - layout.width * k) / 2 : size.w / 2 - (root.x + root.w / 2) * k, y: top });
+    }
+    if (layout.width <= size.w - 2 * MARGIN) return setView({ k: 1, x: (size.w - layout.width) / 2, y: top });
     const root = layout.boxes.find((b) => !layout.edges.some((e) => e.to === b.id)) ?? layout.boxes[0];
     setView({ k: 1, x: root ? size.w / 2 - (root.x + root.w / 2) : MARGIN, y: MARGIN });
-  }, [layout, size]);
+  }, [layout, size, inText, top]);
   useEffect(() => {
     if (following.current) start();
   }, [start]);
@@ -142,6 +159,7 @@ export function SldTreeView({ tree, stale, problems, cursorLine, source, onSelec
     const el = host.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
+      if (inText && !e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
       const rect = el.getBoundingClientRect();
       if (e.ctrlKey || e.metaKey) zoomAt(Math.exp(-e.deltaY * 0.01), e.clientX - rect.left, e.clientY - rect.top);
@@ -152,7 +170,7 @@ export function SldTreeView({ tree, stale, problems, cursorLine, source, onSelec
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, [zoomAt]);
+  }, [zoomAt, inText]);
 
   // Dragging pans; a press that does not move is a click, which goes to the line of what is under it.
   const drag = useRef<{ x: number; y: number; vx: number; vy: number; moved: boolean; target: Element } | null>(null);
@@ -329,12 +347,13 @@ export function SldTreeView({ tree, stale, problems, cursorLine, source, onSelec
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
   };
 
+  const height = inText && layout && size.w ? { height: Math.min(MAX_HEIGHT, layout.height * widthScale(layout.width, size.w) + top + MARGIN) } : undefined;
   const centre = () => [size.w / 2, size.h / 2] as const;
   const message = !layout ? (stale ? t.sldFixSyntax : t.sldNoTree) : null;
 
   return (
-    <div ref={host} className="sld-view" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={() => (drag.current = null)}>
-      <svg ref={svg} role="group" aria-label={t.sldPicture}>
+    <div ref={host} className={inText ? 'sld-view sld-in-text' : 'sld-view'} style={height} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={() => (drag.current = null)}>
+      <svg ref={svg} role="group" aria-label={inText ? t.sldTree : t.sldPicture}>
         <text ref={probe} style={mono} opacity={0} aria-hidden="true">
           M
         </text>
@@ -342,7 +361,7 @@ export function SldTreeView({ tree, stale, problems, cursorLine, source, onSelec
           ↦
         </text>
         <g transform={`translate(${view.x} ${view.y}) scale(${view.k})`}>
-          <g data-content role="tree" aria-label={t.sldNodes} onKeyDown={onTreeKey} style={{ opacity: stale ? 0.45 : 1 }}>
+          <g data-content role="tree" aria-label={inText ? t.sldNodesOnly : t.sldNodes} onKeyDown={onTreeKey} style={{ opacity: stale ? 0.45 : 1 }}>
             {layout?.titles.map((title) => (
               <text key={title.tree} x={title.x} y={title.y} dominantBaseline="central" style={{ fill: 'var(--muted)', fontFamily: 'var(--text)', fontSize: 12 }}>
                 {title.text}
@@ -404,6 +423,9 @@ export function SldTreeView({ tree, stale, problems, cursorLine, source, onSelec
     </div>
   );
 }
+
+/** The scale at which a tree is as wide as the picture, but neither enlarged nor too small to read. */
+const widthScale = (tree: number, picture: number) => Math.max(LEAST_FIT, Math.min(1, (picture - 2 * MARGIN) / Math.max(1, tree)));
 
 type State = 'error' | 'warning' | 'active' | null;
 

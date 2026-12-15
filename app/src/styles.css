@@ -1578,6 +1578,21 @@ h1 code,
   font-size: inherit;
 }
 
+/* Pictures (#diagram, or drawn inside #align(center)) stand in the middle. White in them is the page (src/build/html.ts). */
+.text .wb-diagram {
+  margin: 1.2em 0;
+}
+.text .wb-diagram > svg,
+.text [style*='text-align: center'] > svg {
+  margin-inline: auto;
+}
+.text svg .wb-page-fill {
+  fill: var(--surface);
+}
+.text svg .wb-page-stroke {
+  stroke: var(--surface);
+}
+
 /* Typst tables, set like the code blocks: a rounded panel on the page, table.header a tinted band, faint rules
    between rows. The table is as wide as its columns; a wider one scrolls, and a shadow shows on the side that hides
    more (the covers scroll with the content, the shadows stay with the box). */
@@ -1900,6 +1915,17 @@ math {
 .sld-edge {
   cursor: pointer;
   outline: none;
+}
+/* In a text: the page scrolls past it; only a sideways drag on a touch screen moves the tree. */
+.sld-in-text {
+  min-height: 8rem;
+  margin: 1.2rem 0;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  touch-action: pan-y;
+}
+.sld-in-text :is(.sld-node, .sld-edge) {
+  cursor: inherit;
 }
 .sld-message {
   position: absolute;

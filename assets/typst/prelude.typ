@@ -152,6 +152,39 @@
   raw(defs + "\n" + start, lang: "haskell", block: true),
 )
 
+/// Applying a substitution to a term, node by node: `#substitution("f(X, g(a))", (X: "h(Y)"))`. Terms are written in
+/// Prolog's plain notation, without operators: variables, constants, `f(X, a)`, `[1, 2|Xs]`.
+#let substitution(term, subst) = _widget(
+  "substitution",
+  attrs: (data-config: _config(term: term, subst: subst)),
+  raw(term, lang: "prolog", block: true),
+)
+
+#let _term-pairs(kind, pairs) = _widget(
+  kind,
+  attrs: (data-config: _config(pairs: pairs)),
+  for (a, b) in pairs { raw(a + "\n" + b, lang: "prolog", block: true) },
+)
+
+/// Two terms as trees and as lined-up text, compared step by step up to the first disagreement. Each argument is one
+/// example, a pair of terms: `#disagreement(("f(X, b)", "f(a, Y)"), …)`.
+#let disagreement(..pairs) = _term-pairs("disagreement", pairs.pos())
+
+/// The table of the unification algorithm, filled in step by step, with the disagreement and the changed bindings
+/// marked. Each argument is one example, a pair of terms: `#unification(("f(X, b)", "f(a, Y)"), …)`.
+#let unification(..pairs) = _term-pairs("unification", pairs.pos())
+
+/// An SLD tree, drawn as in the SLD exercises: `#sld-tree(program: ```…```, ```…```)`. The tree is in sldcheck's
+/// notation, and the build checks it against the program, as it does with reference trees.
+#let sld-tree(program: none, tree) = {
+  let text-of(x) = if type(x) == str { x } else { x.text }
+  _widget(
+    "sld-tree",
+    attrs: (data-tree: text-of(tree), data-program: text-of(program)),
+    raw(text-of(tree), lang: "sld", block: true),
+  )
+}
+
 /// Two pieces of code side by side, with what corresponds marked in both: `[[id|text]]` in the code.
 /// `pairs` names each mark in order (`(nil: "Die leere Liste", …)`), `notes` explains it.
 #let compare(pairs: (:), notes: (:), left, right) = _widget("compare", attrs: (data-config: _config(pairs: pairs)), {

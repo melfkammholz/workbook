@@ -43,6 +43,8 @@ Counts are calls in the converted course. "JS" means the app needs code in the b
 | `muted` | 4 | `<span>` | – |
 | `fold-steps`, `expr-trees`, `compare`, `recipe` + `example` | 2 each | widget | yes |
 | `fold-explorer`, `bracketing`, `flow`, `open-question` | 1 each | widget | yes |
+| `substitution`, `disagreement`, `unification` | new, 1 each (chapter 17) | widget | yes |
+| `sld-tree(program: …, tree)` | new, 2 (chapter 17) | the viewer of the SLD exercises; the build checks the tree | yes |
 | `fold-list`, `wide`, `check`, `refs`, `pdf-ref` | 0 | see below | |
 
 The 15 widget kinds are used in 9 files (chapters 06, 07, 08, 11). Everything else is plain text with hints, remarks
@@ -121,7 +123,8 @@ interface ItemText {
 Solutions ship in the bundle (decided 2026-12-09), so samples do too. They are loaded with the item, not on request.
 
 Post-processing that the build keeps from the old `html.ts`: `sanitize`, which is now a safety net only because all
-Typst comes from the author; `flattenPrimes`; and dropping the general "html export is under active development"
+Typst comes from the author; `flattenPrimes`; `themePictures` (black in a
+picture becomes the text colour, white the page, so `diagram`s follow dark mode; other colours stay); and dropping the general "html export is under active development"
 warning. Typst never runs in the browser.
 
 ## Code in texts
@@ -186,5 +189,3 @@ can write a `prelude.typ` stub into the content repo (git-ignored) so that Tinym
 
 - One JSON per item or per chapter, and how pages are loaded (all of a chapter at once suits offline use).
 - How the dev server shows `draft-note` and diagnostics in the page.
-- Theme colours for the SVG pictures: the old app replaced `#000000` with `currentColor` only in students' pictures.
-  Do the same for the author's `diagram`s so they follow dark mode.

@@ -5,6 +5,7 @@ import { Html } from '../ui.tsx';
 import { Icon } from '../icons.tsx';
 import { Bracketing } from './Bracketing.tsx';
 import { Compare } from './Compare.tsx';
+import { Disagreement } from './Disagreement.tsx';
 import { EvalPath } from './EvalPath.tsx';
 import { ExprTrees } from './ExprTrees.tsx';
 import { Flow } from './Flow.tsx';
@@ -15,10 +16,13 @@ import { FoldTree } from './FoldTree.tsx';
 import type { Part, WidgetHost } from './host.ts';
 import { Choice, cx, Frame, Message, Row, shake } from './kit.tsx';
 import { Practice } from './Practice.tsx';
+import { SldPicture } from './SldPicture.tsx';
 import { useW } from './strings.ts';
+import { Substitution } from './Substitution.tsx';
+import { Unification } from './Unification.tsx';
 
 /** The kinds this app brings to life. Any other stays as Typst wrote it: its parts one after another. */
-export const KINDS = new Set(['quiz', 'steps', 'tabs', 'recipe', 'compare', 'practice', 'fold-signature', 'fold-explorer', 'fold-tree', 'fold-steps', 'expr-trees', 'bracketing', 'flow', 'open-question', 'eval-path', 'remark']);
+export const KINDS = new Set(['quiz', 'steps', 'tabs', 'recipe', 'compare', 'practice', 'fold-signature', 'fold-explorer', 'fold-tree', 'fold-steps', 'expr-trees', 'bracketing', 'flow', 'open-question', 'eval-path', 'substitution', 'disagreement', 'unification', 'sld-tree', 'remark']);
 
 export function Widget({ host }: { host: WidgetHost }) {
   const a = host.attrs;
@@ -51,6 +55,14 @@ export function Widget({ host }: { host: WidgetHost }) {
       return <Flow config={a['config'] ?? '{}'} />;
     case 'eval-path':
       return <EvalPath defs={a['defs'] ?? ''} start={a['start'] ?? ''} config={a['config'] ?? '{}'} />;
+    case 'substitution':
+      return <Substitution config={a['config'] ?? '{}'} />;
+    case 'disagreement':
+      return <Disagreement config={a['config'] ?? '{}'} />;
+    case 'unification':
+      return <Unification config={a['config'] ?? '{}'} />;
+    case 'sld-tree':
+      return <SldPicture source={a['tree'] ?? ''} results={a['results']} />;
     case 'open-question':
       return <OpenQuestion parts={host.parts} />;
     case 'remark':

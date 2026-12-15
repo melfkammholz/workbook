@@ -22,10 +22,13 @@ npm run typecheck
 - `app/`: the site (Vite, React). Hash routes, student work in IndexedDB, CodeMirror editor, GHC and SWI-Prolog in
   Workers (`haskell.ts`, `prolog.ts`, picked by language in `runtimes.ts`). `app/src/widgets/`: the widgets in
   compiled text (ported from the old app, plain CSS in `widgets.css`); `Html` in `ui.tsx` mounts them. Kinds the
-  app does not know stay as Typst wrote them. `widgets/evalpath/` is eval-path's tiny language, copied from the old app.
+  app does not know stay as Typst wrote them. `widgets/evalpath/` is eval-path's tiny language, copied from the old app;
+  `widgets/unify/` holds Prolog terms, substitutions and the unification algorithm for `substitution`, `disagreement` and
+  `unification`.
   An SLD tree (`.sld`) has its own panel, `pages/SldPanel.tsx`: the tree drawn as it is written (`sld/SldTreeView.tsx`,
   `sld/layout.ts`, from sldcheck's web page), syntax errors as the student types, and "Baum prüfen", which lists every
   problem sldcheck finds and marks it in the editor and the picture.
+  `#sld-tree` in a text shows the same viewer (`widgets/SldPicture.tsx`); the build checks and reads its tree.
 - `assets/`: the Typst prelude and the Haskell test library: `Workbook/Check.hs`, and for checks of console IO
   `Workbook/Console.hs` with its test-only `Prelude`, `System.IO` and `Control.Concurrent` (`Workbook/Shadow/`).
 - `runtime/haskell/`: GHC in the browser (from spike 1). The image (49 MB) is built with
@@ -42,7 +45,7 @@ npm run typecheck
   WebAssembly (`sldcheck.wasm`, 0.6.0.0, 2.9 MB, checked in) and run in `worker.mjs` with the WASI shim of the Haskell
   runtime; `app/src/sld/checker.ts` drives it. `npm run build:sldcheck` rebuilds the wasm from a checkout in
   `../../sldcheck` (or `$SLDCHECK`; needs ghc-wasm-meta with `FLAVOUR=9.10` in `~/.ghc-wasm`). The build runs the same
-  module under Node's WASI (`src/build/sldcheck.ts`) to check every reference tree.
+  module under Node's WASI (`src/build/sldcheck.ts`) to check every reference tree and every `#sld-tree`.
 - `runtime/prolog/`: SWI-Prolog in the browser (from spike 2): `worker.js` and the drivers `workbook_{check,load,repl}.pl`.
   The build copies them with `swipl-web.{js,wasm,data}` from the pinned npm package `swipl-wasm`. Tests get a fresh
   instance per run; the REPL keeps one, and a call that hangs or is stopped restarts the Worker.

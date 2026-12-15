@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import { HTMLElement, parse } from 'node-html-parser';
 import { highlightHtml } from '../../app/src/highlight.ts';
 import type { ItemText } from '../types.ts';
+import { checkTree, readTree } from './sldcheck.ts';
 import { requestOf, type Evaluation } from '../widgets/evaluations.ts';
 
 const FORBIDDEN = 'script, iframe, object, embed, link, meta, base, form, frame, frameset';
@@ -35,6 +36,20 @@ function flattenPrimes(root: HTMLElement): void {
     const last = kids[1];
     if (!last || kids.length !== 2 || last.tagName.toLowerCase() !== 'mo' || !/^[′″‴⁗]+$/.test(last.text.trim())) continue;
     sup.tagName = 'mrow';
+  }
+}
+
+/**
+ * Typst draws pictures in black, on white where a shape is filled with it. Both follow the theme instead: black is the
+ * colour of the text around the picture, white the page (`.wb-page-fill` and `.wb-page-stroke` in styles.css). Other colours are the author's.
+ */
+function themePictures(root: HTMLElement): void {
+  for (const el of root.querySelectorAll('svg *')) {
+    for (const name of ['fill', 'stroke']) {
+      const colour = el.getAttribute(name)?.toLowerCase();
+      if (colour === '#000000') el.setAttribute(name, 'currentColor');
+      else if (colour === '#ffffff') el.classList.add(`wb-page-${name}`);
+    }
   }
 }
 
@@ -82,6 +97,7 @@ export async function splitDocument(html: string, o: { inlineRemarks: boolean },
     .join('\n');
   const body = doc.querySelector('body') ?? doc;
   sanitize(body);
+  themePictures(body);
   const problems: Problem[] = [];
   await prepareWidgets(body, post, problems);
 
@@ -129,8 +145,8 @@ function datasetOf(el: HTMLElement): Record<string, string> {
 }
 
 /**
- * What the build does for widgets: computes the results a widget shows (`data-results`, expression → result), and
- * turns the marks `[[id|text]]` in a `compare`'s code into private-use characters, which survive highlighting and
+ * What the build does for widgets: computes the results a widget shows (`data-results`, expression → result), checks
+ * and reads the tree of an `sld-tree` (`data-results`, what the picture is drawn from), and turns the marks `[[id|text]]` in a `compare`'s code into private-use characters, which survive highlighting and
  * which the app wraps (U+E101 + n opens mark n, U+E0FF closes it).
  */
 async function prepareWidgets(root: HTMLElement, post: Post, problems: Problem[]): Promise<void> {
@@ -146,6 +162,16 @@ async function prepareWidgets(root: HTMLElement, post: Post, problems: Problem[]
         problems.push({ severity: 'warning', message: `${kind}: none of its ${exprs.length} result(s) could be computed: ${first.error.split('\n')[0]}` });
       }
       el.setAttribute('data-results', JSON.stringify(Object.fromEntries(exprs.map((e, i) => [e, results[i]]))));
+    }
+    if (kind === 'sld-tree') {
+      const [tree, program] = [attrs['tree'] ?? '', attrs['program'] ?? ''];
+      try {
+        const wrong = (await checkTree(tree, program)).filter((d) => d.severity === 'error');
+        for (const d of wrong) problems.push({ severity: 'error', message: `sld-tree: ${d.in}, line ${d.line}: ${d.code} ${d.message}` });
+        if (!wrong.length) el.setAttribute('data-results', await readTree(tree, program));
+      } catch (e) {
+        problems.push({ severity: 'error', message: `sld-tree: ${(e as Error).message}` });
+      }
     }
     if (kind === 'compare') {
       let ids: string[] = [];

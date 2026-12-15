@@ -46,10 +46,10 @@ ok(linked + (await page.locator('.home-chapters .unbuilt').count()) === 23, `hom
 
 await page.goto(`${srv.url}/index.html#/chapter/02-types`);
 await page.waitForSelector('.item-list.detailed');
-ok((await page.locator('.item-list.detailed li a').count()) === 12, 'chapter: 12 items');
+ok((await page.locator('.item-list.detailed li a').count()) === 13, 'chapter: 13 items');
 const sections = await page.locator('.item-list.detailed .item-section').allTextContents();
 ok(sections.join('|') === 'Reguläre Ausdrücke und Automaten|Vertiefung', `chapter: sections ${sections.join(', ')}`);
-ok((await page.locator('.item-list.detailed .tag:has-text("Lektion")').count()) === 1, 'chapter: the lesson is marked');
+ok((await page.locator('.item-list.detailed .tag:has-text("Lektion")').count()) === 2, 'chapter: both lessons are marked');
 await shot('ch02-chapter');
 
 // An exercise with a check file: starter fails, the solution passes all 11 tests.
@@ -103,7 +103,7 @@ await page.goto(`${srv.url}/index.html#/item/member-continuations`);
 await page.waitForSelector('.item-lesson .item-body');
 ok((await page.locator('.item-kind').textContent()).includes('Lektion'), 'lesson: kind says Lektion');
 ok((await page.locator('.item-body a.wb-xref').first().textContent()) === 'Brzozowski-Ableitung formaler Sprachen', 'lesson: xref to the exercise');
-ok((await page.locator('.item-body pre code.wb-hl span[style]').count()) > 5, 'lesson: code highlighted');
+ok((await page.locator('.item-body pre code.wb-hl span[class^="tok-"]').count()) > 5, 'lesson: code highlighted');
 ok((await page.locator('.code-panel').count()) === 0, 'lesson: no code panel');
 await shot('ch02-lesson');
 

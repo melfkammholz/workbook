@@ -40,14 +40,71 @@ const check = async (expect) => {
 await page.goto(`${srv.url}/index.html#/chapter/17-computation`);
 await page.waitForSelector('.item-list.detailed');
 const n = await page.locator('.item-list.detailed li a').count();
-ok(n === 65, `chapter: ${n} items`);
+ok(n === 76, `chapter: ${n} items`);
 const sections = await page.locator('.item-list.detailed .item-section').allTextContents();
-ok(sections.join('|') === 'Terme und Substitutionen|Unifikation|SLD-Resolution|Auswertung in Prolog', `chapter: sections ${sections.join('|')}`);
+ok(sections.join('|') === 'Terme und Substitutionen|Unifikation|SLD-Resolution|Typen und Unifikation|Auswertung in Prolog', `chapter: sections ${sections.join('|')}`);
 
 // ── the lesson's pictures (cetz) ──
 await page.goto(`${srv.url}/index.html#/item/sld-trees`);
 await page.waitForSelector('.sheet svg');
 ok((await page.locator('.sheet svg').count()) >= 1, 'lesson sld-trees: its picture is drawn');
+
+// ── the SLD trees in the lessons: the exercises' viewer, all of the width in view, and the page scrolls past it ──
+for (const [id, count] of [['sld-trees', 13], ['sld-loesungen', 4]]) {
+  await page.goto(`${srv.url}/index.html#/item/${id}`);
+  ok(await waitNodes(count), `lesson ${id}: the tree is drawn (${await nodes()})`);
+  const pic = page.locator('.sld-in-text');
+  await pic.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(200);
+  const out = await pic.evaluate((el) => { const r = el.getBoundingClientRect(); return [...el.querySelectorAll('[data-node]')].filter((n) => { const b = n.getBoundingClientRect(); return b.left < r.left || b.right > r.right || b.top < r.top || b.bottom > r.bottom; }).length; });
+  ok(out === 0, `lesson ${id}: every node is in view (${out} outside)`);
+  await pic.screenshot({ path: `${shots}/ch17-${id}.png` });
+}
+await page.goto(`${srv.url}/index.html#/item/sld-trees`);
+await waitNodes(13);
+await page.locator('.sld-in-text').hover();
+const drawnAt = await page.locator('.sld-view svg > g').getAttribute('transform');
+const top = () => page.locator('.sld-in-text').evaluate((el) => el.getBoundingClientRect().top);
+const topBefore = await top();
+await page.mouse.wheel(0, 150);
+await page.waitForTimeout(300);
+ok((await top()) < topBefore && (await page.locator('.sld-view svg > g').getAttribute('transform')) === drawnAt, 'lesson sld-trees: the wheel scrolls the page, not the tree');
+
+// ── the unification widgets: stepped to the end ──
+const open = async (id, sel) => {
+  await page.goto(`${srv.url}/index.html#/item/${id}`);
+  await page.waitForSelector(sel);
+  return page.locator('.w-thread', { has: page.locator(sel) }).first();
+};
+const toEnd = async (w) => {
+  const n = Number((await w.locator('.w-pager span').innerText()).match(/von (\d+)/)[1]);
+  for (let i = 1; i < n; i++) await w.locator('.w-pager button').last().click();
+  return (await w.locator('.w-u-explain').innerText()).replace(/\s+/g, ' ');
+};
+const subst = await open('terme-substitutionen', '.w-u-tree');
+const result = await toEnd(subst);
+ok(result.includes('p(f(Y), [2, 3], Z)') && (await subst.locator('.w-u-sigma').count()) === 0, `substitution: ${result}`);
+await subst.screenshot({ path: `${shots}/ch17-substitution.png` });
+const diff = await open('unstimmigkeitsmenge', '.w-u-lines');
+for (const [i, ds] of ['{Y, c}', '{Xs, [3]}', '{g(a, b), g(a)}'].entries()) {
+  await diff.locator('.w-choice button').nth(i).click();
+  const said = await toEnd(diff);
+  const lines = (await diff.locator('.w-u-lines').innerText()).split('\n');
+  ok(said.includes(ds) && lines[0].length === lines[1].length, `disagreement ${i + 1}: ${said}`);
+}
+await diff.screenshot({ path: `${shots}/ch17-disagreement.png` });
+const algo = await open('unifikationsalgorithmus', '.w-u-table');
+for (const [i, end] of ['allgemeinster Unifikator', 'allgemeinster Unifikator', 'a und b sind verschieden. Der Algorithmus gibt "fail" aus', 'Z kommt in h(h(Z)) vor. Der Algorithmus gibt "fail" aus'].entries()) {
+  await algo.locator('.w-choice button').nth(i).click();
+  const said = await toEnd(algo);
+  ok(said.includes(end) && (await algo.locator('.w-u-table .w-invisible').count()) === 0, `unification ${i + 1}: ${said}`);
+}
+await algo.locator('.w-choice button').first().click();
+ok((await algo.locator('.w-u-table .w-invisible').count()) === 12, 'unification: another example starts over');
+await toEnd(algo);
+await algo.locator('.w-pager button').first().click();
+ok((await algo.locator('.w-u-changed').count()) === 2 && (await algo.locator('.w-u-new').count()) === 1, 'unification: the new binding and the two changed ones are marked');
+await algo.screenshot({ path: `${shots}/ch17-unification.png` });
 
 // ── the SLD exercise ──
 await page.goto(`${srv.url}/index.html#/item/sld-tree-member`);

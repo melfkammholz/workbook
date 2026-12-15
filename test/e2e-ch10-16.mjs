@@ -25,8 +25,8 @@ const editor = '.code-panel > .editor .cm-content';
 for (const [id, n, sections] of [
   ['10-list-comprehensions', 5, ''],
   ['11-lazy-evaluation', 23, 'Grundlagen|Zyklische Daten|Unendliche Listen und Memoization|Reguläre Ausdrücke und Automaten|Differenzieren'],
-  ['12-input-output', 11, 'Grundlagen|IO-Programme'],
-  ['13-functors-monads', 51, 'Funktoren|Applicatives|Monaden|Fehlschläge|do-Notation|Monaden anwenden|Suchen|Reguläre Ausdrücke und Automaten|Parser|Vertiefung'],
+  ['12-input-output', 14, 'Grundlagen|IO-Programme'],
+  ['13-functors-monads', 66, 'Funktoren|Applicatives|Monaden|Fehlschläge|do-Notation|Monaden anwenden|Suchen|Reguläre Ausdrücke und Automaten|Parser|Vertiefung'],
   ['14-test-data-generation', 6, 'Reguläre Ausdrücke und Automaten'],
   ['16-programming-techniques', 7, 'Ein SAT-Löser'],
 ]) {
