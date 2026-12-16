@@ -70,13 +70,14 @@ them with `--verbose`, but never fails because of them.
 
 | Key | Meaning |
 | --- | --- |
-| `file` | The student's file, relative to the chapter folder. Its extension gives the language: `.hs`, `.pl`, `.sld`. |
+| `file` | The student's file, relative to the chapter folder. Its extension gives the language: `.hs`, `.pl`, `.sld`, `.eq`. |
 | `check` | The test file. Without it, the exercise has no "run tests" button. |
 | `language` | `haskell` or `prolog`, needed only for a scratch editor without a `file`. |
 | `shared` | The name of a shared file group, instead of `file`. |
 | `support` | Read-only files the student's code imports. Paths may point into other chapters (`../02-types/code/RegExp.hs`). |
 | `options` | Extra compiler flags, e.g. `["-XOverloadedStrings"]`. |
 | `program` | For `.sld` only, and required there: the Prolog program the SLD tree is about. The student sees it read-only next to the tree. An SLD tree has no `check` (the program is the test), no `support`, and is in no shared group. The build checks the reference tree (the `#ifndef TEMPLATE` part) with sldcheck: an error in it fails the build. The notation is sldcheck 0.6's: the empty goal is `?- .`, not `?- true.` |
+| `theory` | For `.eq` only, and required there: the `.eqt` file with the definitions, the laws that may be used and the laws to prove (`eqcheck/README.md`). The student sees it read-only next to the proof. A proof has no `check`, no `support`, and is in no shared group. The build checks the reference proof (the `TEMPLATE` solution) with eqcheck: an error in it or a law it does not show fails the build. |
 
 **Console IO in Haskell tests:** a check file that imports `Workbook.Console` can run the student's `IO` code with
 scripted input and recorded output: `withConsole input action` returns the action's result (`Nothing` if the input ran
@@ -91,7 +92,7 @@ sees none of it: the files are not shown, the REPL and other checks do not load 
 "f" source` gives the tokens of `f`'s definition without comments and literals, for a check such as "written without
 `do`" (`notElem "do" (definitionTokens …)`). A rough check on the text, not a parse: it sees only `f`'s own equations.
 
-The four shapes found in the course:
+The five shapes found in the course:
 
 ```yaml
 - exercise: gesetze-pruefen       # scratch editor, no file, no tests
@@ -119,6 +120,12 @@ The four shapes found in the course:
   code:
     file: code/member.sld
     program: code/member.pl
+
+- exercise: zip-list-laws         # equational proof, checked by eqcheck
+  title: "`ZipList`-Gesetze"
+  code:
+    file: code/zip-list.eq
+    theory: code/zip-list.eqt
 ```
 
 ### Starter and solution

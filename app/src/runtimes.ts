@@ -1,11 +1,11 @@
-// The runtime an exercise's code runs in, by its language. Both have the same interface. An SLD tree runs in none:
-// sldcheck checks it (sld/checker.ts).
+// The runtime an exercise's code runs in, by its language. Both have the same interface. An SLD tree and a
+// proof run in none: sldcheck and eqcheck check them (sld/checker.ts, eq/checker.ts).
 import type { Language } from '../../src/types.ts';
 import * as haskell from './haskell.ts';
 import * as prolog from './prolog.ts';
 
-/** The languages that run: everything but SLD trees. */
-export type RunLanguage = Exclude<Language, 'sld'>;
+/** The languages that run: everything but SLD trees and proofs. */
+export type RunLanguage = Exclude<Language, 'sld' | 'eq'>;
 
 export interface LanguageRuntime {
   runTests: typeof haskell.runTests;

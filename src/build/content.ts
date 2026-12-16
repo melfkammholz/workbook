@@ -8,6 +8,7 @@ import YAML from 'yaml';
 import type { Chapter, ChapterRef, Code, Course, Item, ItemRef, ItemText, Language, ThreadRef } from '../types.ts';
 import { fromBibtex, type Work } from './bib.ts';
 import { splitTemplate, TemplateError } from './code.ts';
+import { checkProof } from './eqcheck.ts';
 import { checkTree } from './sldcheck.ts';
 import type { Evaluator } from './evaluate.ts';
 import { CodeHighlighter, splitDocument, titleHtml, type XrefTarget } from './html.ts';
@@ -36,7 +37,7 @@ const str = (v: unknown) => (typeof v === 'string' ? v : typeof v === 'number' ?
 const KINDS = ['section', 'lesson', 'exercise', 'checklist'] as const;
 type Kind = (typeof KINDS)[number];
 const LANGUAGES: Record<string, Language> = { haskell: 'haskell', prolog: 'prolog' };
-const EXTENSIONS: Record<string, Language> = { '.hs': 'haskell', '.pl': 'prolog', '.sld': 'sld' };
+const EXTENSIONS: Record<string, Language> = { '.hs': 'haskell', '.pl': 'prolog', '.sld': 'sld', '.eq': 'eq' };
 
 interface RawItem {
   kind: Kind;
@@ -157,8 +158,10 @@ export async function buildContent(root: string, o: { chapters?: string[]; evalu
       if (it.kind === 'exercise') {
         const code = readCode(root, ch, id, it.fields['code'], err, { chapters: allChapters, ids: targets, groups });
         if (code?.language === 'sld') await checkReferenceTree(code, `${ch.file} (${id})`, err);
-        // Code in an SLD exercise's text is the program's, in Prolog.
-        const text = (await compileText(textFile, 'exercise', code?.language === 'sld' ? 'prolog' : (code?.language ?? ch.scratch))) ?? empty;
+        if (code?.language === 'eq') await checkReferenceProof(code, `${ch.file} (${id})`, err);
+        // Code in an SLD exercise's text is the program's, in Prolog; in a proof's, it is Haskell.
+        const inText = { sld: 'prolog', eq: 'haskell' } as const;
+        const text = (await compileText(textFile, 'exercise', code ? (code.language === 'sld' || code.language === 'eq' ? inText[code.language] : code.language) : ch.scratch)) ?? empty;
         const level = Number(it.fields['level'] ?? 1);
         if (![1, 2, 3].includes(level)) err(ch.file, `exercise "${id}": level must be 1, 2 or 3`);
         items.push({ kind: 'exercise', id, title, titleHtml: titleHtml(title), text, level: level as 1 | 2 | 3, extra: it.fields['extra'] === true, code });
@@ -375,7 +378,7 @@ function readCode(root: string, ch: RawChapter, id: string, raw: unknown, err: (
   if (paths.length) {
     const langs = new Set(paths.map((f) => EXTENSIONS[path.extname(f)]));
     language = langs.size === 1 ? [...langs][0] : undefined;
-    if (!language) err(where, `${paths.join(', ')}: only .hs, .pl or .sld files, not mixed`);
+    if (!language) err(where, `${paths.join(', ')}: only .hs, .pl, .sld or .eq files, not mixed`);
   } else if (!sharedName) {
     language = LANGUAGES[str(raw['language'])];
     if (!language) err(where, 'code needs a "file", "shared" or a "language" (haskell or prolog)');
@@ -423,6 +426,20 @@ function readCode(root: string, ch: RawChapter, id: string, raw: unknown, err: (
       if (text !== null) support.push({ path: path.posix.basename(programFile), text });
     }
   } else if (programFile) err(where, '"program" goes only with an SLD tree (a .sld file)');
+  // So is a proof against its theory.
+  const theoryFile = str(raw['theory']);
+  if (language === 'eq') {
+    if (group) err(where, 'a proof cannot be in a shared group');
+    if (paths.length !== 1) err(where, 'a proof exercise has one file, the proof');
+    if (checkFile) err(where, 'a proof has no "check": its theory says what to prove');
+    if (support.length) err(where, 'a proof has no "support" files, only its "theory"');
+    if (!theoryFile) err(where, 'a proof needs the "theory" it is checked against');
+    else if (path.extname(theoryFile) !== '.eqt') err(where, `theory: ${theoryFile} must be a .eqt file`);
+    else {
+      const text = read(ch.dir, theoryFile);
+      if (text !== null) support.push({ path: path.posix.basename(theoryFile), text });
+    }
+  } else if (theoryFile) err(where, '"theory" goes only with a proof (a .eq file)');
   const options = Array.isArray(raw['options']) ? raw['options'].map(str) : [];
   return {
     language,
@@ -447,5 +464,20 @@ async function checkReferenceTree(code: Code, where: string, err: (file: string,
       err(where, `the reference tree is wrong (${d.in === 'program' ? program.path : `${tree.path}, line ${d.line} of the solution`}): ${d.code} ${d.message}`);
   } catch (e) {
     err(where, String((e as Error).message ?? e));
+  }
+}
+
+/** The reference proof must be complete: eqcheck finds no error in it, and every law is proven. */
+async function checkReferenceProof(code: Code, where: string, err: (file: string, message: string, line?: number) => void): Promise<void> {
+  const proof = code.files[0];
+  const theory = code.support[0];
+  if (!proof || !theory) return;
+  if (proof.solution === null) return err(where, `${proof.path}: a proof needs its reference solution (a TEMPLATE block)`);
+  try {
+    const { diagnostics, goals } = await checkProof(proof.solution, theory.text);
+    for (const d of diagnostics) err(where, `the reference proof is wrong (${proof.path}, line ${d.line} of the solution): ${d.message}`);
+    for (const g of goals) if (g.status === 'open' || g.status === 'missing-case') err(where, `the reference proof does not show "${g.name}"${g.case ? `: the case ${g.case} is missing` : ''}`);
+  } catch (e) {
+    err(where, `${theory.path}: ${String((e as Error).message ?? e)}`);
   }
 }

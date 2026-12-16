@@ -2034,3 +2034,29 @@ math {
 .sld-english {
   margin-top: 0.6rem;
 }
+
+/* The check of a proof: the laws, then the mistakes, listed as sldcheck's are. */
+.eq-goals {
+  margin: 0.25rem 0 0.75rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.88rem;
+}
+.eq-goals li {
+  display: grid;
+  grid-template-columns: 1.1rem auto 1fr;
+  gap: 0.6rem;
+  padding: 0.2rem 0.4rem;
+}
+.eq-goals .eq-status {
+  color: var(--muted);
+}
+.eq-goals .eq-proven .sld-sev {
+  color: var(--good);
+}
+.eq-goals :is(.eq-errors, .eq-missing-case) .sld-sev {
+  color: var(--bad);
+}
+.eq-finding button {
+  grid-template-columns: 1.1rem auto 1fr;
+}

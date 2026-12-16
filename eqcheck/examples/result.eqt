@@ -1,0 +1,27 @@
+-- The theory of the exercise on the laws of `Result`.
+data Result a = Failure String | Success a
+
+id :: a -> a
+(.) :: (b -> c) -> (a -> b) -> a -> c
+fmap :: Functor f => (a -> b) -> f a -> f b
+pure :: Applicative f => a -> f a
+(<*>) :: Applicative f => f (a -> b) -> f a -> f b
+
+define
+  id x = x
+  (f . g) x = f (g x)
+  fmap _ (Failure s) = Failure s
+  fmap f (Success x) = Success (f x)
+  pure = Success
+  Failure s <*> _         = Failure s
+  _         <*> Failure s = Failure s
+  Success f <*> Success x = Success (f x)
+
+prove "Functor identity"
+  fmap id = id :: Result a -> Result a
+prove "Functor composition"
+  fmap f . fmap g = fmap (f . g) :: Result a -> Result c
+prove "Applicative identity"
+  pure id <*> v = v :: Result a
+prove "Homomorphism"
+  pure f <*> pure x = pure (f x) :: Result b

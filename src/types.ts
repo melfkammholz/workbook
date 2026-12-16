@@ -14,8 +14,9 @@ export interface ItemText {
   questions: { id: string; html: string }[];
 }
 
-/** `sld`: an SLD tree in sldcheck's notation, checked against a Prolog program (see Code.support). */
-export type Language = 'haskell' | 'prolog' | 'sld';
+/** `sld`: an SLD tree in sldcheck's notation, checked against a Prolog program (see Code.support).
+ *  `eq`: an equational proof, checked by eqcheck against a theory (likewise). */
+export type Language = 'haskell' | 'prolog' | 'sld' | 'eq';
 
 export interface CodeFile {
   path: string;
@@ -31,9 +32,9 @@ export interface Code {
   group: { id: string; exercises: string[] } | null;
   /** The student's files. Empty for a scratch editor, which starts empty. */
   files: CodeFile[];
-  /** Read-only files the student's code imports. For an SLD tree: the program it is checked against, alone. */
+  /** Read-only files the student's code imports. For an SLD tree or a proof: the program or theory it is checked against, alone. */
   support: { path: string; text: string }[];
-  /** The test program, with a `main`. Null for an SLD tree, which its program tests. */
+  /** The test program, with a `main`. Null for an SLD tree or a proof, which its program or theory tests. */
   check: { path: string; text: string } | null;
   /** Extra compiler flags. */
   options: string[];

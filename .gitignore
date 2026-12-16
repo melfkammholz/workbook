@@ -2,3 +2,4 @@ node_modules/
 .runtime/
 dist/
 __pycache__/
+dist-newstyle/

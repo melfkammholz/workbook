@@ -5,7 +5,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
     "build:runtime": "bash runtime/haskell/build.sh .runtime/haskell-build \"${BSDTAR:-.runtime/bsdtar.wasm}\"",
-    "build:sldcheck": "bash \"${SLDCHECK:-../../sldcheck}/scripts/build-wasm.sh\" \"$PWD/runtime/sld/sldcheck.wasm\""
+    "build:sldcheck": "bash \"${SLDCHECK:-../../sldcheck}/scripts/build-wasm.sh\" \"$PWD/runtime/sld/sldcheck.wasm\"",
+    "build:eqcheck": "bash eqcheck/scripts/build-wasm.sh \"$PWD/runtime/eq/eqcheck.wasm\""
   },
   "type": "module",
   "dependencies": {

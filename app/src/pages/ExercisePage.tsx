@@ -7,6 +7,7 @@ import { useT } from '../i18n.ts';
 import { RUNTIMES, useRuntimeState, type LanguageRuntime, type RunLanguage } from '../runtimes.ts';
 import { useItem } from '../store.ts';
 import { Html } from '../ui.tsx';
+import { EqPanel } from './EqPanel.tsx';
 import { SldPanel } from './SldPanel.tsx';
 import { Remark } from '../widgets/Widget.tsx';
 import { Splitter } from '../Splitter.tsx';
@@ -29,7 +30,7 @@ export function ExerciseBody({ ex, title }: { ex: Exercise; title: ReactNode }) 
       </section>
       <Splitter name="task-split" axis="row" label={t.resize} min={0.25} max={0.7} />
       <div className="sheet pane pane-work">
-        {!ex.code ? <WrittenAnswer id={ex.id} samples={ex.text.samples} /> : ex.code.language === 'sld' ? <SldPanel ex={ex} code={ex.code} /> : <CodePanel ex={ex} code={ex.code as RunCode} />}
+        {!ex.code ? <WrittenAnswer id={ex.id} samples={ex.text.samples} /> : ex.code.language === 'sld' ? <SldPanel ex={ex} code={ex.code} /> : ex.code.language === 'eq' ? <EqPanel ex={ex} code={ex.code} /> : <CodePanel ex={ex} code={ex.code as RunCode} />}
       </div>
     </div>
   );

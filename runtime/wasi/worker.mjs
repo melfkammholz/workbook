@@ -1,11 +1,10 @@
-// sldcheck (https://github.com/melfkammholz/sldcheck), compiled to WebAssembly, checks SLD trees written in its
-// notation against a Prolog program. Taken from sldcheck's own web page (web/src/checker/worker.ts and run.ts).
+// A command-line checker compiled to WebAssembly (sldcheck for SLD trees, eqcheck for equational proofs), run in a
+// Worker. First taken from sldcheck's own web page (web/src/checker/worker.ts and run.ts).
 //
-// sldcheck.wasm is a WASI command: every request is a fresh instance with the two texts as files in /work, run with
-// the command line the CLI takes. The module is fetched and compiled once.
+// The module is a WASI command: every request is a fresh instance with the given texts as files in /work, run with the
+// command line the CLI takes. The module is fetched and compiled once.
 //
-// In:  `{ id, url }` first (where the .wasm is), then `{ id, mode, tree, program }`; mode `tree` reads the tree for
-//      drawing it (`--tree`), `check` checks it against the program (`--json`).
+// In:  `{ id, url }` first (where the .wasm is), then `{ id, args, files }`: the command line, and file names to texts.
 // Out: `{ id, result: { code, stdout, stderr } }` or `{ id, error }`.
 import { ConsoleStdout, File, OpenFile, PreopenDirectory, WASI } from './browser_wasi_shim.mjs';
 
@@ -48,8 +47,7 @@ self.onmessage = async ({ data: msg }) => {
     }
     if (!module) throw new Error('The checker was not loaded.');
     const m = await module;
-    const flag = msg.mode === 'tree' ? '--tree' : '--json';
-    const result = await run(m, ['sldcheck', flag, '/work/tree.sld', '/work/program.pl'], { 'tree.sld': msg.tree, 'program.pl': msg.program });
+    const result = await run(m, msg.args, msg.files);
     self.postMessage({ id: msg.id, result });
   } catch (err) {
     self.postMessage({ id: msg.id, error: err instanceof Error ? err.message : String(err) });

@@ -1,3 +1,4 @@
+import type { RunResult } from '../wasiTool.ts';
 import type { SldNode, SldStepKind, SldTree } from './layout.ts';
 
 /**
@@ -29,13 +30,6 @@ export interface InputProblem {
   endLine?: number;
   endColumn?: number;
   message: string;
-}
-
-/** What one run of the checker printed. */
-export interface RunResult {
-  code: number;
-  stdout: string;
-  stderr: string;
 }
 
 /** A tree without anything in it, for example the empty starter: not worth a syntax error. */

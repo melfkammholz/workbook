@@ -12,13 +12,14 @@ import { sld } from './sldMode.ts';
 const HASKELL = StreamLanguage.define(haskell);
 const PROLOG = StreamLanguage.define(prolog);
 
-/** The modes by the names a text or a chapter may give a language. The editor uses `haskell`, `prolog` and `sld`. */
+/** The modes by the names a text or a chapter may give a language. The editor uses `haskell`, `prolog`, `sld` and `eq` (proofs, which are Haskell expressions). */
 export const MODES: Record<string, Language> = {
   haskell: HASKELL,
   hs: HASKELL,
   prolog: PROLOG,
   pl: PROLOG,
   sld: StreamLanguage.define(sld),
+  eq: HASKELL,
   java: StreamLanguage.define(java),
   python: StreamLanguage.define(python),
   py: StreamLanguage.define(python),

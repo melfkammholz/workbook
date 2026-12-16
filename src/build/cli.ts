@@ -10,6 +10,7 @@ import react from '@vitejs/plugin-react';
 import { build as viteBuild, createServer, type InlineConfig, type Plugin } from 'vite';
 import { buildContent, type BuildResult, type Message } from './content.ts';
 import { Evaluator } from './evaluate.ts';
+import { EQCHECK_WASM } from './eqcheck.ts';
 import { SLDCHECK_WASM } from './sldcheck.ts';
 
 const BASE = path.resolve(import.meta.dirname, '../..');
@@ -20,12 +21,13 @@ const HASKELL_RUNTIME = process.env['WORKBOOK_HASKELL_RUNTIME'] ?? path.join(BAS
 const SWIPL = path.join(BASE, 'node_modules/swipl-wasm/dist/swipl');
 const SWIPL_FILES = ['swipl-web.js', 'swipl-web.wasm', 'swipl-web.data'];
 const PROLOG_FILES = ['worker.js', 'workbook_check.pl', 'workbook_load.pl', 'workbook_repl.pl'];
-/** sldcheck, which checks SLD trees: its WebAssembly module, the worker, and the WASI shim the Haskell runtime has too. */
-const SLD_FILES: Record<string, string> = {
-  'sldcheck.wasm': SLDCHECK_WASM,
-  'worker.mjs': path.join(BASE, 'runtime/sld/worker.mjs'),
+/** The checkers for SLD trees and equational proofs: the WebAssembly module, the worker, and the WASI shim the Haskell runtime has too. */
+const checkerFiles = (wasm: string): Record<string, string> => ({
+  [path.basename(wasm)]: wasm,
+  'worker.mjs': path.join(BASE, 'runtime/wasi/worker.mjs'),
   'browser_wasi_shim.mjs': path.join(BASE, 'runtime/haskell/vendor/browser_wasi_shim.mjs'),
-};
+});
+const CHECKERS: Record<'sld' | 'eq', Record<string, string>> = { sld: checkerFiles(SLDCHECK_WASM), eq: checkerFiles(EQCHECK_WASM) };
 /** Results the build computed for widgets, kept between builds. */
 const EVALUATIONS = path.join(BASE, '.runtime/evaluations.json');
 /** Where a file of the Prolog runtime comes from. */
@@ -88,7 +90,7 @@ async function build() {
   }
   if (r.course.runtimes.includes('haskell')) copyHaskellRuntime(path.join(out, 'runtime/haskell'));
   if (r.course.runtimes.includes('prolog')) copyPrologRuntime(path.join(out, 'runtime/prolog'));
-  if (r.course.runtimes.includes('sld')) copySldRuntime(path.join(out, 'runtime/sld'));
+  for (const name of ['sld', 'eq'] as const) if (r.course.runtimes.includes(name)) copyChecker(name, path.join(out, 'runtime', name));
   writeOffline(out, r.course.title);
   const n = r.chapters.reduce((s, c) => s + c.items.filter((i) => i.kind !== 'section').length, 0);
   console.log(`built ${r.chapters.length} chapter(s), ${n} items, into ${path.relative(process.cwd(), out) || '.'} in ${((performance.now() - t0) / 1000).toFixed(1)} s (version ${r.course.version})`);
@@ -111,9 +113,9 @@ function copyPrologRuntime(to: string) {
   for (const f of [...SWIPL_FILES, ...PROLOG_FILES]) fs.copyFileSync(prologSource(f)!, path.join(to, f));
 }
 
-function copySldRuntime(to: string) {
+function copyChecker(name: 'sld' | 'eq', to: string) {
   fs.mkdirSync(to, { recursive: true });
-  for (const [f, from] of Object.entries(SLD_FILES)) fs.copyFileSync(from, path.join(to, f));
+  for (const [f, from] of Object.entries(CHECKERS[name])) fs.copyFileSync(from, path.join(to, f));
 }
 
 /** All files under dir, as paths relative to it with forward slashes. */
@@ -155,10 +157,10 @@ function writeOffline(out: string, title: string) {
   );
   const all = filesUnder(out).filter((f) => f !== 'sw.js');
   const app = all.filter((f) => !f.startsWith('runtime/'));
-  // Each runtime is cached on its own, so a content update does not fetch it again. Prolog and sldcheck are small
-  // (~2 MB and ~1 MB compressed) and cached with the app; Haskell (~50 MB) only once it has started.
+  // Each runtime is cached on its own, so a content update does not fetch it again. Prolog and the checkers are small
+  // (~2 MB and ~1 MB each, compressed) and cached with the app; Haskell (~50 MB) only once it has started.
   const runtimes: Record<string, { hash: string; files: string[]; eager: boolean }> = {};
-  for (const name of ['haskell', 'prolog', 'sld']) {
+  for (const name of ['haskell', 'prolog', 'sld', 'eq']) {
     const files = all.filter((f) => f.startsWith(`runtime/${name}/`));
     if (files.length) runtimes[name] = { hash: hashFiles(out, files), files, eager: name !== 'haskell' };
   }
@@ -201,12 +203,12 @@ async function dev() {
           res.setHeader('cache-control', 'no-cache');
           return fs.createReadStream(plFile).pipe(res);
         }
-        const sld = /^\/runtime\/sld\/([^/]+)$/.exec(url);
-        const sldFile = sld && SLD_FILES[sld[1]!];
-        if (sldFile) {
-          res.setHeader('content-type', sldFile.endsWith('.wasm') ? 'application/wasm' : 'text/javascript');
+        const checker = /^\/runtime\/(sld|eq)\/([^/]+)$/.exec(url);
+        const checkerFile = checker && CHECKERS[checker[1] as 'sld' | 'eq'][checker[2]!];
+        if (checkerFile) {
+          res.setHeader('content-type', checkerFile.endsWith('.wasm') ? 'application/wasm' : 'text/javascript');
           res.setHeader('cache-control', 'no-cache');
-          return fs.createReadStream(sldFile).pipe(res);
+          return fs.createReadStream(checkerFile).pipe(res);
         }
         const rt = /^\/runtime\/haskell\/(.+)$/.exec(url);
         if (rt) {
