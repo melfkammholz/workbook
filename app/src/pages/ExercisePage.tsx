@@ -81,6 +81,19 @@ export function SolutionText({ samples }: { samples: string[] }) {
   );
 }
 
+/** A suggested solution with code: the written part, if any, above the code, with a handle between them to share the room. */
+export function SolutionParts({ samples, code }: { samples: string[]; code: ReactNode }) {
+  const t = useT();
+  if (!samples.length) return code;
+  return (
+    <div className="solution-parts">
+      <SolutionText samples={samples} />
+      <Splitter name="solution-split" axis="column" label={t.resize} min={0.1} max={0.9} />
+      {code}
+    </div>
+  );
+}
+
 /** A written answer, laid out like the code: a head, the page to write on, and a footer. */
 function WrittenAnswer({ id, samples }: { id: string; samples: string[] }) {
   const t = useT();
@@ -268,8 +281,14 @@ function CodePanel({ ex, code }: { ex: Exercise; code: RunCode }) {
       ) : solutionShown ? (
         <div className="solution">
           <div className="solution-note">{(code.group?.exercises.indexOf(ex.id) ?? 0) > 0 && file?.solution != null ? t.solutionWithEarlier : t.solution}</div>
-          <SolutionText samples={samples} />
-          {file?.solution != null && <Editor key={`solution:${tab}`} label={`${t.solution}: ${tab}`} value={file.solution} readOnly language={code.language} />}
+          {file?.solution != null ? (
+            <SolutionParts
+              samples={samples}
+              code={<Editor key={`solution:${tab}`} label={`${t.solution}: ${tab}`} value={file.solution} readOnly language={code.language} />}
+            />
+          ) : (
+            <SolutionText samples={samples} />
+          )}
         </div>
       ) : (
         <Editor

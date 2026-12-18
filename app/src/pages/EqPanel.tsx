@@ -9,7 +9,7 @@ import { Icon } from '../icons.tsx';
 import { useT } from '../i18n.ts';
 import { Splitter } from '../Splitter.tsx';
 import { useItem } from '../store.ts';
-import { Saved, SolutionText, SolutionToggle } from './ExercisePage.tsx';
+import { Saved, SolutionParts, SolutionToggle } from './ExercisePage.tsx';
 
 type Check = { status: 'idle' } | { status: 'running' } | { status: 'done'; report: EqReport; text: string } | { status: 'failed'; message: string; text: string };
 
@@ -72,8 +72,10 @@ export function EqPanel({ ex, code }: { ex: Exercise; code: Code }) {
       ) : solutionShown ? (
         <div className="solution">
           <div className="solution-note">{t.solution}</div>
-          <SolutionText samples={ex.text.samples} />
-          <Editor key="solution" label={`${t.solution}: ${file.path}`} value={file.solution!} readOnly language="eq" />
+          <SolutionParts
+            samples={ex.text.samples}
+            code={<Editor key="solution" label={`${t.solution}: ${file.path}`} value={file.solution!} readOnly language="eq" />}
+          />
         </div>
       ) : (
         <Editor

@@ -168,6 +168,14 @@ h1 {
   column-gap: 1.25rem;
 }
 
+/* The rail hidden with the button in the bar: the desk takes its place. */
+.frame.rail-closed {
+  grid-template-columns: minmax(0, 1fr);
+}
+.rail-closed .rail {
+  display: none;
+}
+
 /* The bar: the same on every page. Where you are on the left; on an item, its status and the pager on the right. */
 .bar {
   grid-column: 1 / -1;
@@ -233,6 +241,12 @@ h1 {
 .bar-button:hover {
   color: var(--desk-ink);
   background: color-mix(in srgb, var(--desk-ink) 8%, transparent);
+}
+
+/* Its icon in line with the rail's text; a little closer to the crumbs than the bar's own gap. */
+.rail-toggle {
+  flex: none;
+  margin-right: -1rem;
 }
 
 /* The rail lies on the desk, beside the sheets. */
@@ -637,9 +651,28 @@ h1 {
   margin: 0 0 0.4rem;
   font-size: 0.8rem;
   font-weight: 600;
+}
+.outline-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: inherit;
   color: var(--desk-muted);
 }
-.outline button {
+.outline-toggle .icon {
+  transition: transform 0.15s;
+}
+.outline-toggle[aria-expanded='false'] .icon {
+  transform: rotate(-90deg);
+}
+.outline-list:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+}
+.outline-list button {
   text-align: left;
   background: none;
   border: 0;
@@ -650,10 +683,11 @@ h1 {
   line-height: 1.35;
   color: var(--desk-muted);
 }
-.outline button:hover {
+.outline-toggle:hover,
+.outline-list button:hover {
   color: var(--desk-ink);
 }
-.outline button[aria-current] {
+.outline-list button[aria-current] {
   color: var(--desk-ink);
   border-left-color: var(--accent);
   font-weight: 600;
@@ -1079,21 +1113,34 @@ button:disabled {
   color: var(--accent);
   background: var(--accent-soft);
 }
-/* The written part of a solution: alone it fills the pane, above code it takes what it needs and scrolls. */
+/* The written part of a solution: alone it fills the pane, above code it takes what it needs, up to about half,
+   and scrolls, until the student drags the handle between them (Splitter sets --solution-split). */
 .solution-text {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
   padding: 0.75rem 1rem;
 }
-.solution-text + .editor {
+.solution-parts {
   flex: 1 1 0;
-  min-height: 8rem;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.solution-parts > .editor {
+  flex: 1 1 0;
+  min-height: 5rem;
   border-top: 1px solid var(--rule);
 }
-.solution-text:has(+ .editor) {
+.solution-parts > .solution-text {
   flex: 0 1 auto;
+  min-height: 2.5rem;
   max-height: 55%;
+}
+.solution-parts[style*='--solution-split'] > .solution-text {
+  flex-basis: calc(var(--solution-split) * 100%);
+  max-height: none;
 }
 .solution-text > * + * {
   margin-top: 1rem;
@@ -1757,7 +1804,8 @@ math {
   .frame {
     grid-template-columns: minmax(0, 1fr);
   }
-  .rail {
+  .rail,
+  .rail-toggle {
     display: none;
   }
   .status-options {

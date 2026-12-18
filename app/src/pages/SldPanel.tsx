@@ -14,7 +14,7 @@ import type { SldTree } from '../sld/layout.ts';
 import { isBlank, type Finding, type InputProblem } from '../sld/parse.ts';
 import { SldTreeView } from '../sld/SldTreeView.tsx';
 import { useItem } from '../store.ts';
-import { Saved, SolutionText, SolutionToggle } from './ExercisePage.tsx';
+import { Saved, SolutionParts, SolutionToggle } from './ExercisePage.tsx';
 
 /** The tree as it is written: the last one that could be read, and why the text now cannot be, if it cannot. */
 interface Preview {
@@ -118,8 +118,10 @@ export function SldPanel({ ex, code }: { ex: Exercise; code: Code }) {
       ) : solutionShown ? (
         <div className="solution">
           <div className="solution-note">{t.solution}</div>
-          <SolutionText samples={ex.text.samples} />
-          <Editor key="solution" label={`${t.solution}: ${file.path}`} value={file.solution!} readOnly language="sld" hoverLine={hoverLine} goTo={goTo} onCursorLine={setCursorLine} />
+          <SolutionParts
+            samples={ex.text.samples}
+            code={<Editor key="solution" label={`${t.solution}: ${file.path}`} value={file.solution!} readOnly language="sld" hoverLine={hoverLine} goTo={goTo} onCursorLine={setCursorLine} />}
+          />
         </div>
       ) : (
         <Editor

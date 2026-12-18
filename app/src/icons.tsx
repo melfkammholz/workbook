@@ -39,6 +39,12 @@ const paths = {
       <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
     </>
   ),
+  sidebar: (
+    <>
+      <rect x="2" y="3" width="12" height="10" rx="1.5" />
+      <path d="M6.2 3v10" />
+    </>
+  ),
   left: <path d="M10 3.5 5.5 8l4.5 4.5" />,
   right: <path d="M6 3.5 10.5 8 6 12.5" />,
   down: <path d="M4 6l4 4 4-4" />,

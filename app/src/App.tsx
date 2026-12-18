@@ -11,8 +11,17 @@ import { setTheme, useTheme } from './theme.ts';
 import { Icon } from './icons.tsx';
 import { CourseContext, doneCount, Html, ItemList, LevelMark, StatusMenu, StepList, TextStyle } from './ui.tsx';
 
+const RAIL_KEY = 'wb-rail';
+
 export function App({ course, lang: initial }: { course: Course; lang: Lang }) {
   const [lang, setLang] = useState(initial);
+  // The rail can be hidden, which is kept in this browser for every page.
+  const [railOpen, setRailOpen] = useState(() => localStorage.getItem(RAIL_KEY) !== 'closed');
+  const toggleRail = () => {
+    if (railOpen) localStorage.setItem(RAIL_KEY, 'closed');
+    else localStorage.removeItem(RAIL_KEY);
+    setRailOpen(!railOpen);
+  };
   const route = useRoute();
   const chapterId = route.page === 'chapter' ? route.id : route.page === 'item' ? chapterOf(course, route.id) : undefined;
   const chapter = chapterId ? allChapters(course).find((c) => c.id === chapterId) : undefined;
@@ -38,8 +47,15 @@ export function App({ course, lang: initial }: { course: Course; lang: Lang }) {
     >
       <CourseContext.Provider value={course}>
       {/* A workbench: one bar that never changes, the rail and the sheets on a desk below it. */}
-      <div className={`frame${route.page === 'item' ? ' frame-item' : ''}`}>
-        <Bar course={course} chapter={chapter} thread={thread} item={route.page === 'item' && chapter?.built ? route.id : undefined} />
+      <div className={`frame${route.page === 'item' ? ' frame-item' : ''}${railOpen ? '' : ' rail-closed'}`}>
+        <Bar
+          course={course}
+          chapter={chapter}
+          thread={thread}
+          item={route.page === 'item' && chapter?.built ? route.id : undefined}
+          railOpen={railOpen}
+          onToggleRail={toggleRail}
+        />
         <Rail course={course} chapter={chapter} thread={thread} current={route.page === 'item' ? route.id : undefined} />
         <main className="desk" id="main">
           {route.page === 'home' && <HomePage course={course} />}
@@ -56,7 +72,21 @@ export function App({ course, lang: initial }: { course: Course; lang: Lang }) {
 
 /** The bar on top of every page: where you are, and on an item page its status and the way on: through the thread the
  *  item was reached through, else through its chapter. */
-function Bar({ course, chapter, thread, item }: { course: Course; chapter?: ChapterRef; thread?: ThreadRef; item?: string }) {
+function Bar({
+  course,
+  chapter,
+  thread,
+  item,
+  railOpen,
+  onToggleRail,
+}: {
+  course: Course;
+  chapter?: ChapterRef;
+  thread?: ThreadRef;
+  item?: string;
+  railOpen: boolean;
+  onToggleRail: () => void;
+}) {
   const t = useT();
   const { lang, setLang } = useLang();
   const theme = useTheme();
@@ -71,6 +101,17 @@ function Bar({ course, chapter, thread, item }: { course: Course; chapter?: Chap
   };
   return (
     <header className="bar">
+      <button
+        type="button"
+        className="bar-button rail-toggle"
+        onClick={onToggleRail}
+        aria-expanded={railOpen}
+        aria-controls="rail"
+        aria-label={t.navigation}
+        title={railOpen ? t.hideNavigation : t.showNavigation}
+      >
+        <Icon name="sidebar" />
+      </button>
       <nav className="crumbs" aria-label={t.home}>
         <a className="bar-course" href={href.home()}>
           {course.title}
@@ -129,7 +170,7 @@ function Rail({ course, chapter, thread, current }: { course: Course; chapter?: 
   const t = useT();
   if (thread)
     return (
-      <nav className="rail rail-thread" aria-label={t.threadNav}>
+      <nav id="rail" className="rail rail-thread" aria-label={t.threadNav}>
         <a className="rail-back" href={href.home()}>
           {t.threads}
         </a>
@@ -140,7 +181,7 @@ function Rail({ course, chapter, thread, current }: { course: Course; chapter?: 
       </nav>
     );
   return (
-    <nav className="rail" aria-label={t.chapters}>
+    <nav id="rail" className="rail" aria-label={t.chapters}>
       {chapter ? (
         <>
           <a className="rail-back" href={href.home()}>
@@ -368,12 +409,21 @@ function ItemPage({ course, chapterId, id }: { course: Course; chapterId: string
   );
 }
 
-/** A lesson or checklist: one sheet to read, and beside it, on a wide screen, its sections. */
+const OUTLINE_KEY = 'wb-outline';
+
+/** A lesson or checklist: one sheet to read, and beside it, on a wide screen, its sections. The list of sections can
+ *  be collapsed, which is kept in this browser for every page. */
 function ReadingSheet({ title, children }: { title: ReactNode; children: ReactNode }) {
   const t = useT();
   const body = useRef<HTMLDivElement>(null);
   const [heads, setHeads] = useState<HTMLElement[]>([]);
   const [at, setAt] = useState(0);
+  const [open, setOpen] = useState(() => localStorage.getItem(OUTLINE_KEY) !== 'closed');
+  const toggle = () => {
+    if (open) localStorage.setItem(OUTLINE_KEY, 'closed');
+    else localStorage.removeItem(OUTLINE_KEY);
+    setOpen(!open);
+  };
   useEffect(() => {
     const hs = [...(body.current?.querySelectorAll<HTMLElement>('.text h2') ?? [])].filter((h) => !h.closest('[data-widget]'));
     setHeads(hs.length > 1 ? hs : []);
@@ -398,12 +448,19 @@ function ReadingSheet({ title, children }: { title: ReactNode; children: ReactNo
       </article>
       {heads.length > 0 && (
         <nav className="outline" aria-label={t.onThisPage}>
-          <h2>{t.onThisPage}</h2>
-          {heads.map((h, i) => (
-            <button key={i} type="button" aria-current={i === at ? 'location' : undefined} onClick={() => h.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
-              {h.textContent}
+          <h2>
+            <button type="button" className="outline-toggle" aria-expanded={open} aria-controls="outline-list" onClick={toggle}>
+              {t.onThisPage}
+              <Icon name="down" size={14} />
             </button>
-          ))}
+          </h2>
+          <div className="outline-list" id="outline-list" hidden={!open}>
+            {heads.map((h, i) => (
+              <button key={i} type="button" aria-current={i === at ? 'location' : undefined} onClick={() => h.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+                {h.textContent}
+              </button>
+            ))}
+          </div>
         </nav>
       )}
     </>
