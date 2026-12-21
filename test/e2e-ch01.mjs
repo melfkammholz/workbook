@@ -28,7 +28,7 @@ await shot('home');
 
 await page.click('.home-chapters a[href$="01-expressions-functions"]');
 await page.waitForSelector('.item-list.detailed');
-ok((await page.locator('.item-list.detailed li a').count()) === 16, 'chapter: 16 items');
+ok((await page.locator('.item-list.detailed li a').count()) === 23, 'chapter: 23 items');
 ok((await page.locator('.wb-cite-work').count()) === 4, 'chapter: intro with 4 works');
 await shot('chapter');
 
@@ -59,7 +59,7 @@ await page.goto(`${srv.url}/index.html#/item/binary-exponentiation`);
 await page.waitForSelector('.code-panel .cm-content');
 ok(await page.locator('.pane-task .remarks').count() === 1, 'binary-exponentiation: remark in the task pane');
 ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1), 'split view fits the window');
-ok(/^\d+ \/ 16$/.test(await page.locator('.pager-at').textContent()), `pager: ${await page.locator('.pager-at').textContent()}`);
+ok(/^\d+ \/ 23$/.test(await page.locator('.pager-at').textContent()), `pager: ${await page.locator('.pager-at').textContent()}`);
 let t = Date.now();
 await page.click('button:has-text("Tests ausführen")');
 await page.waitForSelector('.test-report', { timeout: 180000 });
@@ -191,7 +191,7 @@ ok((await page.locator('.repl-out').last().textContent().catch(() => '')) === '(
 await shot('scratch');
 
 // Checklist.
-await page.goto(`${srv.url}/index.html#/item/selbstevaluation-typklassen`);
+await page.goto(`${srv.url}/index.html#/item/selbstevaluation-ausdruecke-funktionen`);
 await page.waitForSelector('.question');
 ok((await page.locator('.question').count()) === 3, 'checklist: 3 questions');
 await page.locator('.question').nth(1).locator('button:has-text("Größtenteils")').click();

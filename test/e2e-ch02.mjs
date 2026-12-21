@@ -46,10 +46,10 @@ ok(linked + (await page.locator('.home-chapters .unbuilt').count()) === 23, `hom
 
 await page.goto(`${srv.url}/index.html#/chapter/02-types`);
 await page.waitForSelector('.item-list.detailed');
-ok((await page.locator('.item-list.detailed li a').count()) === 13, 'chapter: 13 items');
+ok((await page.locator('.item-list.detailed li a').count()) === 21, 'chapter: 21 items');
 const sections = await page.locator('.item-list.detailed .item-section').allTextContents();
 ok(sections.join('|') === 'Reguläre Ausdrücke und Automaten|Vertiefung', `chapter: sections ${sections.join(', ')}`);
-ok((await page.locator('.item-list.detailed .tag:has-text("Lektion")').count()) === 2, 'chapter: both lessons are marked');
+ok((await page.locator('.item-list.detailed .tag:has-text("Lektion")').count()) === 7, 'chapter: all 7 lessons are marked');
 await shot('ch02-chapter');
 
 // An exercise with a check file: starter fails, the solution passes all 11 tests.
